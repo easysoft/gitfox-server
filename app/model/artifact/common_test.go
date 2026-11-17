@@ -5,6 +5,7 @@
 package artifact
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/easysoft/gitfox-community/pkg/errors"
@@ -132,4 +133,107 @@ func TestCreateGroupReq_Validate(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestBatchDownloadReqValidate(t *testing.T) {
+	tests := []struct {
+		name    string
+		req     BatchDownloadReq
+		wantIDs []int64
+		wantKey i18n.I18nKey
+	}{
+		{
+			name:    "deduplicates valid ids",
+			req:     BatchDownloadReq{AssetIDList: []int64{7, 3, 7, 9}},
+			wantIDs: []int64{7, 3, 9},
+		},
+		{
+			name:    "rejects empty list",
+			req:     BatchDownloadReq{},
+			wantKey: i18n.ArtifactBatchDownloadEmpty,
+		},
+		{
+			name:    "rejects non-positive id",
+			req:     BatchDownloadReq{AssetIDList: []int64{1, 0}},
+			wantKey: i18n.ArtifactBatchDownloadInvalidAssetId,
+		},
+		{
+			name:    "rejects more than one hundred unique ids",
+			req:     BatchDownloadReq{AssetIDList: uniqueIDs(101)},
+			wantKey: i18n.ArtifactBatchDownloadTooMany,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := tt.req.Validate()
+			if tt.wantKey != "" {
+				if err == nil {
+					t.Fatalf("expected error %q, got nil", tt.wantKey)
+				}
+				if got := errors.GetI18nKey(err); got != tt.wantKey {
+					t.Fatalf("i18n key = %q, want %q", got, tt.wantKey)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if len(tt.req.AssetIDList) != len(tt.wantIDs) {
+				t.Fatalf("asset ids = %v, want %v", tt.req.AssetIDList, tt.wantIDs)
+			}
+			for i := range tt.wantIDs {
+				if tt.req.AssetIDList[i] != tt.wantIDs[i] {
+					t.Fatalf("asset ids = %v, want %v", tt.req.AssetIDList, tt.wantIDs)
+				}
+			}
+		})
+	}
+}
+
+func TestBatchDownloadReqJSONField(t *testing.T) {
+	var req BatchDownloadReq
+	if err := json.Unmarshal([]byte(`{"assetIDList":[7,9]}`), &req); err != nil {
+		t.Fatalf("unmarshal request: %v", err)
+	}
+	if len(req.AssetIDList) != 2 || req.AssetIDList[0] != 7 || req.AssetIDList[1] != 9 {
+		t.Fatalf("assetIDList = %v, want [7 9]", req.AssetIDList)
+	}
+}
+
+func TestBatchDownloadErrorsHaveBilingualTranslations(t *testing.T) {
+	keys := []i18n.I18nKey{
+		i18n.ArtifactBatchDownloadEmpty,
+		i18n.ArtifactBatchDownloadTooMany,
+		i18n.ArtifactBatchDownloadInvalidAssetId,
+		i18n.ArtifactBatchDownloadAssetNotFound,
+		i18n.ArtifactBatchDownloadFormatUnsupported,
+		i18n.ArtifactBatchDownloadLibraryMismatch,
+		i18n.ArtifactBatchDownloadPathInvalid,
+		i18n.ArtifactBatchDownloadPathConflict,
+		i18n.ArtifactBatchDownloadCreateError,
+		i18n.ArtifactBatchDownloadPaidOnly,
+	}
+
+	for _, key := range keys {
+		zh := i18n.TWithLocale("zh-CN", string(key))
+		en := i18n.TWithLocale("en-US", string(key))
+		if zh == "" || zh == string(key) {
+			t.Fatalf("missing zh-CN translation for %s", key)
+		}
+		if en == "" || en == string(key) {
+			t.Fatalf("missing en-US translation for %s", key)
+		}
+		if zh == en {
+			t.Fatalf("zh-CN and en-US translations are identical for %s", key)
+		}
+	}
+}
+
+func uniqueIDs(count int) []int64 {
+	ids := make([]int64, count)
+	for i := range ids {
+		ids[i] = int64(i + 1)
+	}
+	return ids
 }

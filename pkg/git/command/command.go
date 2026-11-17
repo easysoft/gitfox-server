@@ -30,7 +30,7 @@ import (
 )
 
 var (
-	GitExecutable = "git"
+	GitExecutable = "/usr/bin/git"
 
 	actionRegex = regexp.MustCompile(`^[[:alnum:]]+[-[:alnum:]]*$`)
 

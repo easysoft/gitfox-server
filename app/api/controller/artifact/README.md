@@ -29,6 +29,17 @@
 |------|------|---------|------|
 | POST | `/artifacts/upload/:format` | `Upload` | 上传制品文件（multipart/form-data），`:format` 指定格式 |
 | GET  | `/artifacts/assets/:assetID/download` | `DownloadAsset` | 下载制品文件（octet-stream 流） |
+| POST | `/artifacts/assets/batch-download` | `BatchDownload` | 付费功能：将同一 `file` 制品库中最多 100 个文件按制品库/分组路径打包为 ZIP 流 |
+
+批量下载请求体：
+
+```json
+{
+  "assetIDList": [101, 205, 307]
+}
+```
+
+`assetIDList` 会自动去重，所有资产必须属于同一个 `file` 制品库。ZIP 内直接使用资产的实际分组路径，不再额外添加制品库名称目录；若实际分组路径本身包含制品库名称，则按实际路径保留。
 
 ### 1.4 实体操作
 

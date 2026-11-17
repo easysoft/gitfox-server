@@ -25,6 +25,7 @@ func registerArtifactRoutes(group *gin.RouterGroup, controller *Controller) {
 		artifact.GET("/assets/:assetID", controller.Artifact.GetAsset)
 		artifact.GET("/assets/:assetID/download", controller.Artifact.DownloadAsset)
 		artifact.POST("/assets/list", controller.Artifact.ListAssetPage)
+		artifact.POST("/assets/batch-download", controller.Artifact.BatchDownload)
 
 		// --- 目录和资产相关重定向操作 ---
 		artifact.POST("/entities/relocate", controller.Artifact.RelocateEntity)

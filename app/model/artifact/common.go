@@ -234,6 +234,41 @@ type ListAssetReq struct {
 	More      bool     `json:"more"`      // 是否展开子目录制品放在同一列表中
 }
 
+// MaxBatchDownloadAssets 是单次批量下载允许选择的最大制品文件数。
+const MaxBatchDownloadAssets = 100
+
+// BatchDownloadReq 是按多个资产 ID 批量下载 file 制品的请求参数。
+type BatchDownloadReq struct {
+	AssetIDList []int64 `json:"assetIDList"`
+}
+
+// Validate 校验并规范化批量下载请求：ID 必须为正数、去重后不超过 100 个。
+func (r *BatchDownloadReq) Validate() error {
+	if len(r.AssetIDList) == 0 {
+		return errors.WithI18nKey(nil, i18n.ArtifactBatchDownloadEmpty)
+	}
+
+	seen := make(map[int64]struct{}, len(r.AssetIDList))
+	normalized := make([]int64, 0, len(r.AssetIDList))
+	for _, assetID := range r.AssetIDList {
+		if assetID <= 0 {
+			return errors.WithI18nKey(nil, i18n.ArtifactBatchDownloadInvalidAssetId)
+		}
+		if _, exists := seen[assetID]; exists {
+			continue
+		}
+		seen[assetID] = struct{}{}
+		normalized = append(normalized, assetID)
+	}
+
+	if len(normalized) > MaxBatchDownloadAssets {
+		return errors.WithI18nKey(nil, i18n.ArtifactBatchDownloadTooMany)
+	}
+
+	r.AssetIDList = normalized
+	return nil
+}
+
 // CreateGroupReq 创建 group 节点的请求参数。
 type CreateGroupReq struct {
 	ArtifactID int64  `json:"artifactID"`

@@ -360,3 +360,45 @@ func (s *Service) getStandaloneAssetNodeInfo(ctx context.Context, dbAsset *model
 	info.Link = buildArtifactAssetLink(nodeInfoSpaceCode(lib), nodeInfoRepoIdentifier(lib), lib.ArtifactCode, string(dbAsset.Format), "", "", "", assetRes.Path)
 	return info, nil
 }
+
+// BatchDownloadArchive 描述已校验、可按 ZIP 流写出的批量下载快照。
+type BatchDownloadArchive interface {
+	Name() string
+}
+
+// IBatchDownload 是批量下载付费能力的扩展点。
+type IBatchDownload interface {
+	PrepareBatchDownload(ctx context.Context, assetIDs []int64) (BatchDownloadArchive, error)
+	WriteBatchDownload(ctx context.Context, archive BatchDownloadArchive, output io.Writer) error
+}
+
+// NoopBatchDownloader 是社区版的批量下载实现。
+type NoopBatchDownloader struct{}
+
+var _ IBatchDownload = (*NoopBatchDownloader)(nil)
+
+// NewNoopBatchDownloader 创建社区版批量下载实现。
+func NewNoopBatchDownloader() *NoopBatchDownloader {
+	return &NoopBatchDownloader{}
+}
+
+// PrepareBatchDownload 在社区版中返回付费功能不可用错误。
+func (s *NoopBatchDownloader) PrepareBatchDownload(ctx context.Context, _ []int64) (BatchDownloadArchive, error) {
+	return nil, batchDownloadUnavailableError(ctx)
+}
+
+// WriteBatchDownload 在社区版中返回付费功能不可用错误。
+func (s *NoopBatchDownloader) WriteBatchDownload(ctx context.Context, _ BatchDownloadArchive, _ io.Writer) error {
+	return batchDownloadUnavailableError(ctx)
+}
+
+func batchDownloadUnavailableError(ctx context.Context) error {
+	key := i18n.ArtifactBatchDownloadPaidOnly
+	return pkgErrors.WithHttpStatus(
+		pkgErrors.WithI18nKey(
+			pkgErrors.BadRequest.New(i18n.TWithContext(ctx, string(key))),
+			key,
+		),
+		http.StatusBadRequest,
+	)
+}

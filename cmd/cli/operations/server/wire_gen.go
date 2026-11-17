@@ -312,7 +312,8 @@ func NewApp(mode string) (*App, func(), error) {
 		return nil, nil, err
 	}
 	webhookController := webhook2.NewController(webhookService)
-	artifactController := artifact3.NewController(artifactService)
+	noopBatchDownloader := artifact2.NewNoopBatchDownloader()
+	artifactController := artifact3.NewController(artifactService, noopBatchDownloader)
 	cronController := cron.NewController(jobsScheduler)
 	commitCounter := provider.NewStatisticsCommitCounter(gitService)
 	userFinder := provider.NewStatisticsUserFinder(userStore)

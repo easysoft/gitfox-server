@@ -17,12 +17,16 @@ import (
 
 // Controller 处理制品库相关的 HTTP 请求。
 type Controller struct {
-	artSvc artifactSvc.Interface
+	artSvc           artifactSvc.Interface
+	batchDownloadSvc artifactSvc.IBatchDownload
 }
 
 // NewController 创建制品库处理器实例。
-func NewController(artSvc artifactSvc.Interface) *Controller {
-	return &Controller{artSvc: artSvc}
+func NewController(artSvc artifactSvc.Interface, batchDownloadSvc artifactSvc.IBatchDownload) *Controller {
+	return &Controller{
+		artSvc:           artSvc,
+		batchDownloadSvc: batchDownloadSvc,
+	}
 }
 
 // Service 暴露 artifact service，供路由中间件复用统一的视图解析逻辑。
