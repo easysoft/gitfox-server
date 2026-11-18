@@ -11,8 +11,8 @@ import (
 )
 
 func TestWebhookConfigPullReqNoticeFromEnv(t *testing.T) {
-	t.Setenv("PULLREQ_NOTICE_DELAY", "10")
-	t.Setenv("PULLREQ_NOTICE_WEBHOOK_URL", "https://example.com/notice")
+	t.Setenv("GITFOX_PULLREQ_NOTICE_DELAY", "10")
+	t.Setenv("GITFOX_PULLREQ_NOTICE_WEBHOOK_URL", "https://example.com/notice")
 
 	var cfg WebhookConfig
 	if err := envconfig.Process("", &cfg); err != nil {
