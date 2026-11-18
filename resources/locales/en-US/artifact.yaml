@@ -78,6 +78,16 @@ artifact:
   asset_list_error: "Failed to list artifact assets."
   blob_query_error: "Failed to query artifact blob."
   download_open_error: "Failed to open artifact file."
+  batch_download_empty: "Select at least one artifact file to download."
+  batch_download_too_many: "You can download at most 100 artifact files at a time."
+  batch_download_invalid_asset_id: "One or more artifact file IDs are invalid. Refresh the list and try again."
+  batch_download_asset_not_found: "Some artifact files do not exist or have been deleted. Refresh the list and try again."
+  batch_download_format_unsupported: "Batch download only supports artifact files in the file format."
+  batch_download_library_mismatch: "You can only download files from one artifact library at a time."
+  batch_download_path_invalid: "The artifact file path is invalid and cannot be added to the archive."
+  batch_download_path_conflict: "Multiple artifact files resolve to the same archive path."
+  batch_download_create_error: "Failed to create the artifact archive."
+  batch_download_paid_only: "Batch download is a paid feature and is not available in this edition."
 
   # Group
   group_create_error: "Failed to create artifact group."

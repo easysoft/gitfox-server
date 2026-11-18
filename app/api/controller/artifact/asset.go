@@ -6,6 +6,7 @@ package artifact
 
 import (
 	"fmt"
+	"mime"
 	"strconv"
 	"strings"
 
@@ -14,6 +15,7 @@ import (
 	artifactModel "github.com/easysoft/gitfox-community/app/model/artifact"
 	"github.com/easysoft/gitfox-community/pkg/errors"
 	"github.com/easysoft/gitfox-community/pkg/i18n"
+	"github.com/easysoft/gitfox-community/pkg/logger"
 
 	"github.com/gin-gonic/gin"
 )
@@ -81,7 +83,7 @@ func (c *Controller) DownloadAsset(ctx *gin.Context) {
 // @Failure 500 {object} resp.ObjectResponse "服务器错误"
 // @Router /_artifacts/space/{code}/{filepath} [get]
 func (c *Controller) DownloadAssetByPath(ctx *gin.Context) {
-	spaceCode,err := req.PathParam(ctx, "code")
+	spaceCode, err := req.PathParam(ctx, "code")
 	if err != nil {
 		resp.BadRequest(ctx, errors.WithI18nKey(
 			fmt.Errorf("spaceCode is required"),
@@ -89,7 +91,7 @@ func (c *Controller) DownloadAssetByPath(ctx *gin.Context) {
 		))
 		return
 	}
-	filepath,err := req.PathParam(ctx,"filepath")
+	filepath, err := req.PathParam(ctx, "filepath")
 	if err != nil {
 		resp.BadRequest(ctx, errors.WithI18nKey(
 			fmt.Errorf("filepath is required"),
@@ -137,4 +139,55 @@ func (c *Controller) ListAssetPage(ctx *gin.Context) {
 		Page:     int64(pageResult.Page),
 		PageSize: int64(pageResult.PageSize),
 	}, i18n.ArtifactListSuccess, nil)
+}
+
+// @Summary 批量下载制品文件
+// @Description 将同一 file 制品库中最多 100 个制品文件按实际分组路径打包为 ZIP 流下载
+// @Tags artifacts
+// @Accept application/json
+// @Produce application/zip
+// @Param body body artifactModel.BatchDownloadReq true "批量下载请求"
+// @Success 200 {file} file "ZIP 文件流"
+// @Failure 400 {object} resp.ObjectResponse "参数错误"
+// @Failure 500 {object} resp.ObjectResponse "服务器错误"
+// @Router /artifacts/assets/batch-download [post]
+func (c *Controller) BatchDownload(ctx *gin.Context) {
+	var body artifactModel.BatchDownloadReq
+	if err := ctx.ShouldBindBodyWithJSON(&body); err != nil {
+		resp.BadRequest(ctx, errors.WithI18nKey(err, i18n.ArtifactBodyParamError))
+		return
+	}
+	if err := body.Validate(); err != nil {
+		resp.BadRequest(ctx, err)
+		return
+	}
+
+	archive, err := c.batchDownloadSvc.PrepareBatchDownload(ctx.Request.Context(), body.AssetIDList)
+	if err != nil {
+		resp.Error(ctx, err)
+		return
+	}
+	if archive == nil {
+		resp.InternalError(ctx, errors.WithI18nKey(nil, i18n.ArtifactBatchDownloadCreateError))
+		return
+	}
+
+	ctx.Header("Content-Type", "application/zip")
+	ctx.Header("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{
+		"filename": archive.Name(),
+	}))
+	if err := c.batchDownloadSvc.WriteBatchDownload(ctx.Request.Context(), archive, ctx.Writer); err != nil {
+		if !ctx.Writer.Written() {
+			header := ctx.Writer.Header()
+			header.Del("Content-Type")
+			header.Del("Content-Disposition")
+			resp.InternalError(ctx, errors.WithI18nKey(err, i18n.ArtifactBatchDownloadCreateError))
+			return
+		}
+		logger.GetLogger(ctx.Request.Context()).Errorf(
+			"%s: %v",
+			i18n.TGin(ctx, i18n.ArtifactBatchDownloadCreateError),
+			err,
+		)
+	}
 }

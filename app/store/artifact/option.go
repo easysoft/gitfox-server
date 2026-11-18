@@ -78,6 +78,15 @@ func (opt AssetFormatOption) Apply(db *gorm.DB) *gorm.DB {
 	return db.Where("ops_artifact_assets.type = ?", opt.Format)
 }
 
+// AssetIDsOption 按一批 asset ID 查询，供批量操作复用 Search 公共查询链路。
+type AssetIDsOption struct {
+	IDs []int64
+}
+
+func (opt AssetIDsOption) Apply(db *gorm.DB) *gorm.DB {
+	return db.Where("ops_artifact_assets.id IN ?", opt.IDs)
+}
+
 type ExcludeContainerOption struct{}
 
 func (opt ExcludeContainerOption) Apply(db *gorm.DB) *gorm.DB {

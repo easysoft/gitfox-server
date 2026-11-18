@@ -107,6 +107,52 @@ const docTemplate = `{
                 }
             }
         },
+        "/artifacts/assets/batch-download": {
+            "post": {
+                "description": "将同一 file 制品库中最多 100 个制品文件按实际分组路径打包为 ZIP 流下载",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/zip"
+                ],
+                "tags": [
+                    "artifacts"
+                ],
+                "summary": "批量下载制品文件",
+                "parameters": [
+                    {
+                        "description": "批量下载请求",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_easysoft_gitfox-community_app_model_artifact.BatchDownloadReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "ZIP 文件流",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "400": {
+                        "description": "参数错误",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_easysoft_gitfox-community_app_api_utils_resp.ObjectResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "服务器错误",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_easysoft_gitfox-community_app_api_utils_resp.ObjectResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/artifacts/assets/list": {
             "post": {
                 "description": "按 entityID（group.{id} 或 version.{id}）分页查询资产列表，支持过滤和排序；group 查询传 more=true 时递归包含子目录资产",
@@ -4101,6 +4147,66 @@ const docTemplate = `{
                                     "properties": {
                                         "data": {
                                             "$ref": "#/definitions/github_com_easysoft_gitfox-community_app_model_repo.DiffStats"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/repos/{id}/pullreq/{pullrequestID}/accept": {
+            "post": {
+                "description": "根据传入的扫描问题 ID（须归属该 PR），将建议代码按行区间应用到源分支并提交",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "pureq"
+                ],
+                "summary": "应用 AI 评审建议",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "仓库 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Pull Request ID (ppmID)",
+                        "name": "pullrequestID",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "待应用的问题 ID 列表",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_easysoft_gitfox-community_app_model_repo.AIReviewAcceptReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "应用完成（逐条结果见 items）",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_easysoft_gitfox-community_app_api_utils_resp.ObjectResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_easysoft_gitfox-community_app_model_repo.AIReviewAcceptResponse"
                                         }
                                     }
                                 }
@@ -12135,6 +12241,37 @@ const docTemplate = `{
                 "ScanTypeIncremental"
             ]
         },
+        "github_com_easysoft_gitfox-community_app_constant.StageApprovalStatus": {
+            "type": "string",
+            "enum": [
+                "",
+                "inProgress",
+                "approved",
+                "rejected",
+                "canceled"
+            ],
+            "x-enum-comments": {
+                "StageApprovalStatusApproved": "通过",
+                "StageApprovalStatusCanceled": "已取消",
+                "StageApprovalStatusInProgress": "审批中",
+                "StageApprovalStatusNone": "未发起（表默认值，创建审批的触发条件）",
+                "StageApprovalStatusRejected": "拒绝"
+            },
+            "x-enum-descriptions": [
+                "未发起（表默认值，创建审批的触发条件）",
+                "审批中",
+                "通过",
+                "拒绝",
+                "已取消"
+            ],
+            "x-enum-varnames": [
+                "StageApprovalStatusNone",
+                "StageApprovalStatusInProgress",
+                "StageApprovalStatusApproved",
+                "StageApprovalStatusRejected",
+                "StageApprovalStatusCanceled"
+            ]
+        },
         "github_com_easysoft_gitfox-community_app_constant.TriggerAction": {
             "type": "string",
             "enum": [
@@ -12147,7 +12284,8 @@ const docTemplate = `{
                 "pullreq_branch_updated",
                 "pullreq_closed",
                 "pullreq_merged",
-                "cron"
+                "cron",
+                "auto"
             ],
             "x-enum-varnames": [
                 "TriggerActionBranchCreated",
@@ -12159,7 +12297,8 @@ const docTemplate = `{
                 "TriggerActionPullReqBranchUpdated",
                 "TriggerActionPullReqClosed",
                 "TriggerActionPullReqMerged",
-                "TriggerActionCron"
+                "TriggerActionCron",
+                "TriggerActionPipelineAuto"
             ]
         },
         "github_com_easysoft_gitfox-community_app_constant.WebhookAuthMethod": {
@@ -12295,6 +12434,17 @@ const docTemplate = `{
                 },
                 "spaceID": {
                     "type": "integer"
+                }
+            }
+        },
+        "github_com_easysoft_gitfox-community_app_model_artifact.BatchDownloadReq": {
+            "type": "object",
+            "properties": {
+                "assetIDList": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
                 }
             }
         },
@@ -13429,6 +13579,76 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_easysoft_gitfox-community_app_model_repo.AIReviewAcceptItem": {
+            "type": "object",
+            "properties": {
+                "commitSHA": {
+                    "type": "string"
+                },
+                "issueID": {
+                    "type": "integer"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "path": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/github_com_easysoft_gitfox-community_app_model_repo.AIReviewAcceptItemStatus"
+                }
+            }
+        },
+        "github_com_easysoft_gitfox-community_app_model_repo.AIReviewAcceptItemStatus": {
+            "type": "string",
+            "enum": [
+                "accepted",
+                "skipped",
+                "failed"
+            ],
+            "x-enum-comments": {
+                "AIReviewAcceptStatusAccepted": "已应用",
+                "AIReviewAcceptStatusFailed": "应用失败（原因见 Message）",
+                "AIReviewAcceptStatusSkipped": "已跳过（原因见 Message）"
+            },
+            "x-enum-descriptions": [
+                "已应用",
+                "已跳过（原因见 Message）",
+                "应用失败（原因见 Message）"
+            ],
+            "x-enum-varnames": [
+                "AIReviewAcceptStatusAccepted",
+                "AIReviewAcceptStatusSkipped",
+                "AIReviewAcceptStatusFailed"
+            ]
+        },
+        "github_com_easysoft_gitfox-community_app_model_repo.AIReviewAcceptReq": {
+            "type": "object",
+            "required": [
+                "issueIDs"
+            ],
+            "properties": {
+                "issueIDs": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "minItems": 1,
+                    "items": {
+                        "type": "integer"
+                    }
+                }
+            }
+        },
+        "github_com_easysoft_gitfox-community_app_model_repo.AIReviewAcceptResponse": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_easysoft_gitfox-community_app_model_repo.AIReviewAcceptItem"
+                    }
+                }
+            }
+        },
         "github_com_easysoft_gitfox-community_app_model_repo.BranchCompareRequest": {
             "type": "object",
             "required": [
@@ -14216,8 +14436,14 @@ const docTemplate = `{
                 "arch": {
                     "type": "string"
                 },
+                "code": {
+                    "type": "string"
+                },
                 "desc": {
                     "type": "string"
+                },
+                "hostID": {
+                    "type": "integer"
                 },
                 "hostname": {
                     "type": "string"
@@ -14318,6 +14544,9 @@ const docTemplate = `{
                 "arch": {
                     "type": "string"
                 },
+                "code": {
+                    "type": "string"
+                },
                 "createdBy": {
                     "type": "string"
                 },
@@ -14334,6 +14563,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "heartBeat": {
+                    "type": "integer"
+                },
+                "hostID": {
                     "type": "integer"
                 },
                 "hostname": {
@@ -14838,6 +15070,9 @@ const docTemplate = `{
         "github_com_easysoft_gitfox-community_app_model_scan.ScanIssueInfo": {
             "type": "object",
             "properties": {
+                "canAccept": {
+                    "type": "boolean"
+                },
                 "category": {
                     "$ref": "#/definitions/github_com_easysoft_gitfox-community_app_constant.AiScanIssueCategory"
                 },
@@ -16173,9 +16408,35 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_easysoft_gitfox-community_app_model_stage.StageApproval": {
+            "type": "object",
+            "properties": {
+                "approvers": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "mode": {
+                    "type": "string"
+                },
+                "percent": {
+                    "type": "integer"
+                },
+                "timeout": {
+                    "type": "string"
+                }
+            }
+        },
         "github_com_easysoft_gitfox-community_app_model_stage.StageWithSteps": {
             "type": "object",
             "properties": {
+                "approvalConfig": {
+                    "$ref": "#/definitions/github_com_easysoft_gitfox-community_app_model_stage.StageApproval"
+                },
+                "approvalStatus": {
+                    "$ref": "#/definitions/github_com_easysoft_gitfox-community_app_constant.StageApprovalStatus"
+                },
                 "arch": {
                     "type": "string"
                 },

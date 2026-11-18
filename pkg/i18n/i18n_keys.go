@@ -9,6 +9,16 @@ const (
 	// Artifact 相关常量
 	ArtifactAssetListError                  I18nKey = "artifact.asset_list_error"                    // 查询制品资产列表失败.
 	ArtifactAssetQueryError                 I18nKey = "artifact.asset_query_error"                   // 查询制品资产失败.
+	ArtifactBatchDownloadAssetNotFound      I18nKey = "artifact.batch_download_asset_not_found"      // 部分制品文件不存在或已被删除,请刷新后重试.
+	ArtifactBatchDownloadCreateError        I18nKey = "artifact.batch_download_create_error"         // 生成制品压缩包失败.
+	ArtifactBatchDownloadEmpty              I18nKey = "artifact.batch_download_empty"                // 请选择要下载的制品文件.
+	ArtifactBatchDownloadFormatUnsupported  I18nKey = "artifact.batch_download_format_unsupported"   // 批量下载仅支持 file 格式的制品文件.
+	ArtifactBatchDownloadInvalidAssetId     I18nKey = "artifact.batch_download_invalid_asset_id"     // 存在无效的制品文件 ID,请刷新后重试.
+	ArtifactBatchDownloadLibraryMismatch    I18nKey = "artifact.batch_download_library_mismatch"     // 一次只能下载同一个制品库中的文件.
+	ArtifactBatchDownloadPaidOnly           I18nKey = "artifact.batch_download_paid_only"            // 批量下载是付费功能,当前版本不支持.
+	ArtifactBatchDownloadPathConflict       I18nKey = "artifact.batch_download_path_conflict"        // 多个制品文件生成了相同的压缩包路径.
+	ArtifactBatchDownloadPathInvalid        I18nKey = "artifact.batch_download_path_invalid"         // 制品文件路径不合法,无法生成压缩包.
+	ArtifactBatchDownloadTooMany            I18nKey = "artifact.batch_download_too_many"             // 一次最多下载 100 个制品文件.
 	ArtifactBlobQueryError                  I18nKey = "artifact.blob_query_error"                    // 查询制品 Blob 失败.
 	ArtifactBodyParamError                  I18nKey = "artifact.body_param_error"                    // Body 参数解析失败.
 	ArtifactContainerArtifactNotFound       I18nKey = "artifact.container_artifact_not_found"        // 指定的制品库不存在.

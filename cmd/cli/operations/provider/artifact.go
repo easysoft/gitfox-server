@@ -31,6 +31,12 @@ var ArtifactWireSet = wire.NewSet(
 	ProvideContainerHandler,
 )
 
+// ArtifactBatchDownloadWireSet binds the artifact batch download implementation.
+var ArtifactBatchDownloadWireSet = wire.NewSet(
+	wire.Bind(new(artifactSvc.IBatchDownload), new(*artifactSvc.NoopBatchDownloader)),
+	artifactSvc.NewNoopBatchDownloader,
+)
+
 // ProvideArtifactConfig 从全局配置中提取制品库子配置。
 func ProvideArtifactConfig(cfg *config.Config) *config.ArtifactConfig {
 	cfg.Artifact.Sanitize()
