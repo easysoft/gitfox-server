@@ -7,7 +7,6 @@ package artifact
 import (
 	"fmt"
 	"mime"
-	"net/http"
 	"strconv"
 	"strings"
 
@@ -177,8 +176,14 @@ func (c *Controller) BatchDownload(ctx *gin.Context) {
 	ctx.Header("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{
 		"filename": archive.Name(),
 	}))
-	ctx.Status(http.StatusOK)
 	if err := c.batchDownloadSvc.WriteBatchDownload(ctx.Request.Context(), archive, ctx.Writer); err != nil {
+		if !ctx.Writer.Written() {
+			header := ctx.Writer.Header()
+			header.Del("Content-Type")
+			header.Del("Content-Disposition")
+			resp.InternalError(ctx, errors.WithI18nKey(err, i18n.ArtifactBatchDownloadCreateError))
+			return
+		}
 		logger.GetLogger(ctx.Request.Context()).Errorf(
 			"%s: %v",
 			i18n.TGin(ctx, i18n.ArtifactBatchDownloadCreateError),
