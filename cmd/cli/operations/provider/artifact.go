@@ -31,10 +31,8 @@ var ArtifactWireSet = wire.NewSet(
 	ProvideContainerHandler,
 )
 
-// CommunityArtifactBatchDownloadWireSet binds the community-edition no-op
-// artifact batch download implementation. The paid edition replaces this
-// binding with its own streaming ZIP implementation.
-var CommunityArtifactBatchDownloadWireSet = wire.NewSet(
+// ArtifactBatchDownloadWireSet binds the artifact batch download implementation.
+var ArtifactBatchDownloadWireSet = wire.NewSet(
 	wire.Bind(new(artifactSvc.IBatchDownload), new(*artifactSvc.NoopBatchDownloader)),
 	artifactSvc.NewNoopBatchDownloader,
 )

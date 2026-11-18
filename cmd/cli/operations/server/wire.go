@@ -61,7 +61,7 @@ func NewApp(mode string) (*App, func(), error) {
 		provider.AuthWireSet,
 		provider.StorageWireSet,
 		provider.ArtifactWireSet,
-		provider.CommunityArtifactBatchDownloadWireSet,
+		provider.ArtifactBatchDownloadWireSet,
 		wire.Struct(new(App), "*")),
 	)
 }
