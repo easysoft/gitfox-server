@@ -138,6 +138,10 @@ type JobConfig struct {
 type WebhookConfig struct {
 	AllowLoopback       bool `yaml:"allowLoopback"`
 	AllowPrivateNetwork bool `yaml:"allowPrivateNetwork"`
+	// PullReqNoticeDelay 合并请求通知延迟，单位：分钟；<=0 表示不启用延迟通知逻辑。
+	PullReqNoticeDelay int `envconfig:"PULLREQ_NOTICE_DELAY" yaml:"pullreqNoticeDelay" default:"0"`
+	// PullReqNoticeWebhookURL 需要延迟触发的 webhook URL；为空表示不延迟任何 webhook。
+	PullReqNoticeWebhookURL string `envconfig:"PULLREQ_NOTICE_WEBHOOK_URL" yaml:"pullreqNoticeWebhookURL"`
 }
 
 // SSHConfig SSH服务配置

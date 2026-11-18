@@ -7,6 +7,7 @@ package execution
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"math"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/easysoft/gitfox-community/pkg/database"
 	"github.com/easysoft/gitfox-community/pkg/database/dbtx"
 	"github.com/easysoft/gitfox-community/pkg/sqladapter"
+	"github.com/easysoft/gitfox-community/pkg/utils/datetime"
 )
 
 // Create creates a new execution
@@ -159,4 +161,49 @@ func (s *Store) ListByPr(ctx context.Context, filter executionModel.ExecutionInf
 	}
 
 	return results, nil
+}
+
+// PullReqExecutionStatus 查询与指定合并请求关联的流水线执行状态。
+// 关联口径：trigger 为 pullreq_created、ref 为 refs/pullreq/{prID}/head、commit 为事件中的提交 SHA；
+// createdAfter 非零时只统计 createdDate >= createdAfter 的执行，避免把历史执行误判为本次事件关联的数据。
+func (s *Store) PullReqExecutionStatus(ctx context.Context, pullReqID uint, sourceSHA string, createdAfter time.Time) (*executionModel.PullReqExecutionStatus, error) {
+	db := dbtx.GetOrmAccessor(ctx, s.db)
+	adapter := sqladapter.GetAdapterByDB(db)
+
+	ref := fmt.Sprintf("refs/pullreq/%d/head", pullReqID)
+	query := fmt.Sprintf(
+		"SELECT COUNT(*) AS total, "+
+			"COALESCE(SUM(CASE WHEN %s IN (?, ?) THEN 1 ELSE 0 END), 0) AS incomplete "+
+			"FROM %s WHERE %s = ? AND %s = ? AND %s = ?",
+		adapter.QuoteIdentifier("status"),
+		adapter.QuoteIdentifier((&Execution{}).TableName()),
+		adapter.QuoteIdentifier("trigger"),
+		adapter.QuoteIdentifier("ref"),
+		adapter.QuoteIdentifier("commit"),
+	)
+	args := []any{
+		string(constant.CIStatusRunning),
+		string(constant.CIStatusPending),
+		string(constant.TriggerActionPullReqCreated),
+		ref,
+		sourceSHA,
+	}
+	if !createdAfter.IsZero() {
+		query += fmt.Sprintf(" AND %s >= ?", adapter.QuoteIdentifier("createdDate"))
+		// createdDate 是秒级 datetime，事件时间带纳秒；截断到秒，避免同秒内创建的执行被误排除。
+		args = append(args, createdAfter.In(datetime.CST).Truncate(time.Second))
+	}
+
+	var row struct {
+		Total      int64
+		Incomplete int64
+	}
+	if err := db.Raw(query, args...).Scan(&row).Error; err != nil {
+		return nil, database.ProcessSQLErrorf(ctx, err)
+	}
+
+	return &executionModel.PullReqExecutionStatus{
+		Exists:     row.Total > 0,
+		Incomplete: row.Incomplete > 0,
+	}, nil
 }

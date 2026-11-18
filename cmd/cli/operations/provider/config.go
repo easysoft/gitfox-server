@@ -12,7 +12,7 @@ import (
 
 type ModeName string
 
-var ConfigWireSet = wire.NewSet(NewSystemConfig, NewSystemMode, NewDevopsConfig, NewCiConfig, NewURLConfig, NewServerConfig)
+var ConfigWireSet = wire.NewSet(NewSystemConfig, NewSystemMode, NewDevopsConfig, NewWebhookConfig, NewCiConfig, NewURLConfig, NewServerConfig)
 
 func NewSystemMode(mode string) ModeName {
 	return ModeName(mode)
@@ -28,6 +28,10 @@ func NewSystemConfig(mode ModeName) (*config.Config, error) {
 
 func NewDevopsConfig(cfg *config.Config) config.DevopsConfig {
 	return cfg.Devops
+}
+
+func NewWebhookConfig(cfg *config.Config) config.WebhookConfig {
+	return cfg.Webhook
 }
 
 func NewCiConfig(cfg *config.Config) config.CiConfig {

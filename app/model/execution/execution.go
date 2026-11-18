@@ -40,6 +40,10 @@ type ExecutionWithStages struct {
 	Execution
 	Stages []*stageModel.StageWithSteps `json:"stages"`
 }
+type PullReqExecutionStatus struct {
+	Exists     bool // Exists 是否存在与 PR ref/commit 匹配的 pullreq_created 执行记录。
+	Incomplete bool // Incomplete 是否存在 running/pending 的执行。
+}
 
 type ExecutionByPr struct {
 	ID         uint              `json:"id" gorm:"id"`

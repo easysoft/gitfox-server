@@ -10,6 +10,22 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+func TestWebhookConfigPullReqNoticeFromEnv(t *testing.T) {
+	t.Setenv("PULLREQ_NOTICE_DELAY", "10")
+	t.Setenv("PULLREQ_NOTICE_WEBHOOK_URL", "https://example.com/notice")
+
+	var cfg WebhookConfig
+	if err := envconfig.Process("", &cfg); err != nil {
+		t.Fatalf("envconfig.Process: %v", err)
+	}
+	if cfg.PullReqNoticeDelay != 10 {
+		t.Fatalf("PullReqNoticeDelay = %d, want 10", cfg.PullReqNoticeDelay)
+	}
+	if cfg.PullReqNoticeWebhookURL != "https://example.com/notice" {
+		t.Fatalf("PullReqNoticeWebhookURL = %q", cfg.PullReqNoticeWebhookURL)
+	}
+}
+
 func TestCiConfigMaxParallelStepsOrDefault(t *testing.T) {
 	tests := []struct {
 		name string

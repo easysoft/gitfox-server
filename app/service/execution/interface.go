@@ -6,6 +6,7 @@ package execution
 
 import (
 	"context"
+	"time"
 
 	executionModel "github.com/easysoft/gitfox-community/app/model/execution"
 	"github.com/easysoft/gitfox-community/app/store/execution"
@@ -37,4 +38,6 @@ type Interface interface {
 	GetWithStages(ctx context.Context, id uint) (*executionModel.ExecutionWithStages, error)
 	// ListByPr gets executions by PR with pipeline name
 	ListByPr(ctx context.Context, filter executionModel.ExecutionInfoReqFilter) ([]*executionModel.ExecutionByPr, error)
+	// PullReqExecutionStatus 查询指定合并请求关联的流水线执行状态
+	PullReqExecutionStatus(ctx context.Context, pullReqID uint, sourceSHA string, createdAfter time.Time) (*executionModel.PullReqExecutionStatus, error)
 }

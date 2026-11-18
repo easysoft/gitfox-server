@@ -6,6 +6,7 @@ package execution
 
 import (
 	"context"
+	"time"
 
 	executionModel "github.com/easysoft/gitfox-community/app/model/execution"
 	"github.com/easysoft/gitfox-community/pkg/runner/docker/engine2/inputs"
@@ -53,4 +54,9 @@ func (s *Service) GetWithStages(ctx context.Context, id uint) (*executionModel.E
 // ListByPr gets executions by PR with pipeline name
 func (s *Service) ListByPr(ctx context.Context, filter executionModel.ExecutionInfoReqFilter) ([]*executionModel.ExecutionByPr, error) {
 	return s.executionStore.ListByPr(ctx, filter)
+}
+
+// PullReqExecutionStatus 查询指定合并请求关联的流水线执行状态
+func (s *Service) PullReqExecutionStatus(ctx context.Context, pullReqID uint, sourceSHA string, createdAfter time.Time) (*executionModel.PullReqExecutionStatus, error) {
+	return s.executionStore.PullReqExecutionStatus(ctx, pullReqID, sourceSHA, createdAfter)
 }

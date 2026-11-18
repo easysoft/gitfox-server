@@ -36,22 +36,6 @@ const (
 
 var ErrWebhookNotRetriggerable = errors.WithI18nKey(nil, i18n.WebhookExecutionRetriggerError)
 
-func (s *Service) triggerWebhooksFor(
-	ctx context.Context,
-	parents []webhookModel.ParentInfo,
-	triggerID string,
-	triggerType constant.WebhookTrigger,
-	filter *webhookModel.ReqForList,
-	body any,
-) ([]webhookModel.TriggerResult, error) {
-	webhooks, err := s.webhookStore.ListByParentInfo(ctx, parents)
-	if err != nil {
-		return nil, fmt.Errorf("failed to list webhooks for: %w", err)
-	}
-
-	return s.triggerWebhooks(ctx, webhooks, triggerID, triggerType, body)
-}
-
 func (s *Service) triggerWebhooks(
 	ctx context.Context,
 	webhooks []*webhookModel.Webhook,
