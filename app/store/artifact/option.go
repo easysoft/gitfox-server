@@ -84,9 +84,6 @@ type AssetIDsOption struct {
 }
 
 func (opt AssetIDsOption) Apply(db *gorm.DB) *gorm.DB {
-	if len(opt.IDs) == 0 {
-		return db.Where("1 = 0")
-	}
 	return db.Where("ops_artifact_assets.id IN ?", opt.IDs)
 }
 
