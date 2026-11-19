@@ -99,6 +99,11 @@ func (s *Service) triggerPREventOnBranchUpdate(ctx context.Context,
 
 		oldMergeBase := pr.MergeBaseSHA
 		newMergeBase := mergeBaseInfo.MergeBaseSHA
+		// 事件里的 OldSHA 不一定是真正的旧 head：ztflow（fit push → refs/for）
+		// 在 pre-receive 里已把临时分支更新到新提交，post-receive 上报的 old
+		// 就是 new（见 ztflow.ResolveReport）。PR 记录里的 SourceSHA 是本次
+		// 推送前的 head，old==new 时用它兜底，下游拿到的才是真实增量范围。
+		oldSourceSHA := pr.SourceSHA
 
 		// Update the database with the latest source commit SHA and the merge base SHA.
 		pr, err = s.pullRequestStore.UpdateOptLock(ctx, pr, func(pr *repoModel.PullRequest) error {
@@ -130,9 +135,16 @@ func (s *Service) triggerPREventOnBranchUpdate(ctx context.Context,
 			return err
 		}
 
+		// old==new 说明事件里的旧值不可用（ztflow 的 pre-receive 已推进临时分支），
+		// 回退到推送前 PR 记录的 SourceSHA
+		oldSHA := event.Payload.OldSHA
+		if oldSHA == "" || oldSHA == event.Payload.NewSHA {
+			oldSHA = oldSourceSHA
+		}
+
 		// Log the branch update event
 		log.Infof("PR %d branch updated: old=%s, new=%s, oldMergeBase=%s, newMergeBase=%s",
-			pr.ID, event.Payload.OldSHA, event.Payload.NewSHA, oldMergeBase, newMergeBase.String())
+			pr.ID, oldSHA, event.Payload.NewSHA, oldMergeBase, newMergeBase.String())
 
 		// Report pull request branch updated event
 		s.pullreqEvReporter.BranchUpdated(ctx, &pullreqevents.BranchUpdatedPayload{
@@ -143,7 +155,7 @@ func (s *Service) triggerPREventOnBranchUpdate(ctx context.Context,
 				Account:      event.Payload.Account,
 			},
 			SourceBranch:    pr.SourceBranch,
-			OldSHA:          event.Payload.OldSHA,
+			OldSHA:          oldSHA,
 			NewSHA:          event.Payload.NewSHA,
 			OldMergeBaseSHA: oldMergeBase,
 			NewMergeBaseSHA: newMergeBase.String(),
