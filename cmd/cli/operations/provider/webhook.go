@@ -10,6 +10,7 @@ import (
 	"github.com/easysoft/gitfox-community/app/api/controller/webhook"
 	gitevents "github.com/easysoft/gitfox-community/app/events/git"
 	pullreqevents "github.com/easysoft/gitfox-community/app/events/pullreq"
+	executionSvc "github.com/easysoft/gitfox-community/app/service/execution"
 	repoSvc "github.com/easysoft/gitfox-community/app/service/repo"
 	webhookSvc "github.com/easysoft/gitfox-community/app/service/webhook"
 	pullreqStore "github.com/easysoft/gitfox-community/app/store/pullrequest"
@@ -32,6 +33,7 @@ var WebhookWireSet = wire.NewSet(
 
 func ProvideWebhookService(
 	eventCtx *EventContext,
+	webhookConfig config.WebhookConfig,
 	devopsConfig config.DevopsConfig,
 	git git.Interface,
 	gitReaderFactory *events.ReaderFactory[*gitevents.Reader],
@@ -41,6 +43,7 @@ func ProvideWebhookService(
 	repoSvc repoSvc.Interface,
 	pullreqStore pullreqStore.Interface,
 	userStore userStore.Interface,
+	executionSvc executionSvc.Interface,
 	urlProvider url.Provider,
 ) (*webhookSvc.Service, error) {
 	cfg := webhookSvc.Config{
@@ -52,6 +55,7 @@ func ProvideWebhookService(
 	return webhookSvc.NewWebhookSvc(
 		eventCtx.Ctx,
 		cfg,
+		webhookConfig,
 		devopsConfig,
 		git,
 		gitReaderFactory,
@@ -61,6 +65,7 @@ func ProvideWebhookService(
 		repoSvc,
 		pullreqStore,
 		userStore,
+		executionSvc,
 		urlProvider,
 	)
 }

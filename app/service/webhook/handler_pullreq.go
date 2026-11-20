@@ -47,7 +47,7 @@ type PullReqCreatedPayload struct {
 // and triggers pullreq created webhooks for the source repo.
 func (s *Service) handleEventPullReqCreated(ctx context.Context,
 	event *events.Event[*pullreqevents.CreatedPayload]) error {
-	return s.triggerForEventWithPullReq(ctx, constant.WebhookTriggerPullReqCreated, event.ID, event.Payload.Account, event.Payload.TargetRepoID, event.Payload.PullReqID,
+	return s.triggerForEventWithPullReq(ctx, constant.WebhookTriggerPullReqCreated, event.ID, event.Timestamp, event.Payload.Account, event.Payload.TargetRepoID, event.Payload.PullReqID,
 		func(principal string, pr *repoModel.PullRequest, targetRepo, sourceRepo *repoModel.Repo) (any, error) {
 			commitInfo, err := s.fetchCommitInfoForEvent(ctx, sourceRepo.GitUID, event.Payload.SourceSHA)
 			if err != nil {
@@ -107,7 +107,7 @@ type PullReqReopenedPayload PullReqCreatedPayload
 // and triggers pullreq reopened webhooks for the source repo.
 func (s *Service) handleEventPullReqReopened(ctx context.Context,
 	event *events.Event[*pullreqevents.ReopenedPayload]) error {
-	return s.triggerForEventWithPullReq(ctx, constant.WebhookTriggerPullReqReopened, event.ID, event.Payload.Account, event.Payload.TargetRepoID, event.Payload.PullReqID,
+	return s.triggerForEventWithPullReq(ctx, constant.WebhookTriggerPullReqReopened, event.ID, event.Timestamp, event.Payload.Account, event.Payload.TargetRepoID, event.Payload.PullReqID,
 		func(principal string, pr *repoModel.PullRequest, targetRepo, sourceRepo *repoModel.Repo) (any, error) {
 			commitInfo, err := s.fetchCommitInfoForEvent(ctx, sourceRepo.GitUID, event.Payload.SourceSHA)
 			if err != nil {
@@ -160,7 +160,7 @@ type PullReqBranchUpdatedPayload struct {
 // and triggers pullreq branch updated webhooks for the source repo.
 func (s *Service) handleEventPullReqBranchUpdated(ctx context.Context,
 	event *events.Event[*pullreqevents.BranchUpdatedPayload]) error {
-	return s.triggerForEventWithPullReq(ctx, constant.WebhookTriggerPullReqBranchUpdated, event.ID, event.Payload.Account, event.Payload.TargetRepoID, event.Payload.PullReqID,
+	return s.triggerForEventWithPullReq(ctx, constant.WebhookTriggerPullReqBranchUpdated, event.ID, event.Timestamp, event.Payload.Account, event.Payload.TargetRepoID, event.Payload.PullReqID,
 		func(principal string, pr *repoModel.PullRequest, targetRepo, sourceRepo *repoModel.Repo) (any, error) {
 			commitsInfo, totalCommits, err := s.fetchCommitsInfoForEvent(ctx, sourceRepo.GitUID, event.Payload.OldSHA, event.Payload.NewSHA)
 			if err != nil {
@@ -225,7 +225,7 @@ type PullReqClosedPayload struct {
 // and triggers pullreq closed webhooks for the source repo.
 func (s *Service) handleEventPullReqClosed(ctx context.Context,
 	event *events.Event[*pullreqevents.ClosedPayload]) error {
-	return s.triggerForEventWithPullReq(ctx, constant.WebhookTriggerPullReqClosed, event.ID, event.Payload.Account, event.Payload.TargetRepoID, event.Payload.PullReqID,
+	return s.triggerForEventWithPullReq(ctx, constant.WebhookTriggerPullReqClosed, event.ID, event.Timestamp, event.Payload.Account, event.Payload.TargetRepoID, event.Payload.PullReqID,
 		func(principal string, pr *repoModel.PullRequest, targetRepo, sourceRepo *repoModel.Repo) (any, error) {
 			commitInfo, err := s.fetchCommitInfoForEvent(ctx, sourceRepo.GitUID, event.Payload.SourceSHA)
 			if err != nil {
@@ -278,7 +278,7 @@ type PullReqMergedPayload struct {
 // and triggers pullreq merged webhooks for the source repo.
 func (s *Service) handleEventPullReqMerged(ctx context.Context,
 	event *events.Event[*pullreqevents.MergedPayload]) error {
-	return s.triggerForEventWithPullReq(ctx, constant.WebhookTriggerPullReqMerged, event.ID, event.Payload.Account, event.Payload.TargetRepoID, event.Payload.PullReqID,
+	return s.triggerForEventWithPullReq(ctx, constant.WebhookTriggerPullReqMerged, event.ID, event.Timestamp, event.Payload.Account, event.Payload.TargetRepoID, event.Payload.PullReqID,
 		func(principal string, pr *repoModel.PullRequest, targetRepo, sourceRepo *repoModel.Repo) (any, error) {
 			commitInfo, err := s.fetchCommitInfoForEvent(ctx, sourceRepo.GitUID, event.Payload.SourceSHA)
 			if err != nil {

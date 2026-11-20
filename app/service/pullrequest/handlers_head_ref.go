@@ -80,7 +80,20 @@ func (s *Service) updateHeadRefOnBranchUpdate(ctx context.Context,
 		OldValue:    sha.Must(event.Payload.OldSHA),
 	})
 	if err != nil {
-		return errors.Wrapf(err, "failed to update PR head ref after new commit")
+		// 事件里的 OldSHA 不一定是 head ref 的实际值（ztflow 的 branch_updated
+		// 事件 old==new，且 ref 可能已落后多个提交），带旧值校验的更新会永久
+		// 失败，ref 一直卡在旧提交。这里降级为按当前值更新（OldValue 留空时
+		// RefUpdater 会先读当前 ref 再更新），保证 head ref 能推进。
+		log.Warnf("带旧值校验更新 PR head ref 失败，改为按当前值强制更新: %v", err)
+		err = s.gitSvc.UpdateRef(ctx, git.UpdateRefParams{
+			WriteParams: writeParams,
+			Name:        strconv.FormatInt(event.Payload.PullReqID, 10),
+			Type:        gitenum.RefTypePullReqHead,
+			NewValue:    sha.Must(event.Payload.NewSHA),
+		})
+		if err != nil {
+			return errors.Wrapf(err, "failed to update PR head ref after new commit")
+		}
 	}
 
 	log.Infof("[event]: successfully consumed pull request branch updated event, prID=%d", event.Payload.PullReqID)

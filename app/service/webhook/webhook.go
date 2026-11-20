@@ -22,6 +22,7 @@ import (
 	"github.com/easysoft/gitfox-community/app/constant"
 	gitevents "github.com/easysoft/gitfox-community/app/events/git"
 	pullreqevents "github.com/easysoft/gitfox-community/app/events/pullreq"
+	executionSvc "github.com/easysoft/gitfox-community/app/service/execution"
 	repoSvc "github.com/easysoft/gitfox-community/app/service/repo"
 	pullreqStore "github.com/easysoft/gitfox-community/app/store/pullrequest"
 	repoStore "github.com/easysoft/gitfox-community/app/store/repo"
@@ -69,15 +70,17 @@ func (c *Config) Prepare() error {
 var _ Interface = (*Service)(nil)
 
 type Service struct {
-	webhookStore webhookStore.Interface
-	repoStore    repoStore.Interface
-	repoSvc      repoSvc.Interface
-	pullreqStore pullreqStore.Interface
-	userStore    userStore.Interface
-	urlProvider  url.Provider
-	git          git.Interface
-	config       Config
-	devopsConfig config.DevopsConfig
+	webhookStore  webhookStore.Interface
+	repoStore     repoStore.Interface
+	repoSvc       repoSvc.Interface
+	pullreqStore  pullreqStore.Interface
+	userStore     userStore.Interface
+	executionSvc  executionSvc.Interface
+	urlProvider   url.Provider
+	git           git.Interface
+	config        Config
+	webhookConfig config.WebhookConfig
+	devopsConfig  config.DevopsConfig
 
 	secureHTTPClient           *http.Client
 	insecureHTTPClient         *http.Client
@@ -88,6 +91,7 @@ type Service struct {
 func NewWebhookSvc(
 	ctx context.Context,
 	config Config,
+	webhookConfig config.WebhookConfig,
 	devopsConfig config.DevopsConfig,
 	git git.Interface,
 	gitReaderFactory *events.ReaderFactory[*gitevents.Reader],
@@ -97,6 +101,7 @@ func NewWebhookSvc(
 	repoSvc repoSvc.Interface,
 	pullreqStore pullreqStore.Interface,
 	userStore userStore.Interface,
+	executionSvc executionSvc.Interface,
 	urlProvider url.Provider,
 ) (*Service, error) {
 	if err := config.Prepare(); err != nil {
@@ -105,6 +110,7 @@ func NewWebhookSvc(
 
 	service := &Service{
 		config:                     config,
+		webhookConfig:              webhookConfig,
 		devopsConfig:               devopsConfig,
 		git:                        git,
 		webhookStore:               webhookStore,
@@ -112,6 +118,7 @@ func NewWebhookSvc(
 		repoSvc:                    repoSvc,
 		pullreqStore:               pullreqStore,
 		userStore:                  userStore,
+		executionSvc:               executionSvc,
 		urlProvider:                urlProvider,
 		secureHTTPClient:           newHTTPClient(config.AllowLoopback, config.AllowPrivateNetwork, false),
 		insecureHTTPClient:         newHTTPClient(config.AllowLoopback, config.AllowPrivateNetwork, true),
