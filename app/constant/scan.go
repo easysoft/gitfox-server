@@ -415,6 +415,9 @@ func (s ScanMethod) Sanitize() (ScanMethod, bool)   { return Sanitize(s, GetAllS
 func GetAllScanMethods() ([]ScanMethod, ScanMethod) { return scanMethods, ScanMethodCheck }
 func (s ScanMethod) String() string                 { return string(s) }
 
+// ScanIssueCreatedByAI AI 扫描问题入库时的创建人（非真实账号，前端展示为 AI）
+const ScanIssueCreatedByAI = "AI"
+
 // ScanIssueStatus 扫描问题状态
 type ScanIssueStatus string
 

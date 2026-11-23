@@ -33,8 +33,9 @@ type fakeIssueStore struct {
 	dupAt       int // 第 N 次 Create 返回重复键错误，0 表示不返回
 	createCalls int
 
-	created []string // 实际写入的 issue key
-	branches []string // 实际写入的 repoBranch
+	created   []string // 实际写入的 issue key
+	branches  []string // 实际写入的 repoBranch
+	createdBy []string // 实际写入的 createdBy
 }
 
 func (f *fakeIssueStore) ListExistingKeys(_ context.Context, _ []string) ([]string, error) {
@@ -49,6 +50,7 @@ func (f *fakeIssueStore) BatchCreate(_ context.Context, issues []*scanStore.Scan
 	for _, item := range issues {
 		f.created = append(f.created, item.Key)
 		f.branches = append(f.branches, item.RepoBranch)
+		f.createdBy = append(f.createdBy, item.CreatedBy)
 	}
 	return nil
 }
@@ -60,6 +62,7 @@ func (f *fakeIssueStore) Create(_ context.Context, issue *scanStore.ScanIssue) e
 	}
 	f.created = append(f.created, issue.Key)
 	f.branches = append(f.branches, issue.RepoBranch)
+	f.createdBy = append(f.createdBy, issue.CreatedBy)
 	return nil
 }
 
@@ -178,6 +181,32 @@ func TestSaveAIIssuesForExecutionKeepsFullRef(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"refs/heads/main"}, store.branches)
+}
+
+// AI issues 入库的 createdBy 固定为 AI，不取 MR 创建人或执行创建人
+func TestSaveAIIssuesCreatedByIsAI(t *testing.T) {
+	t.Run("有 MR", func(t *testing.T) {
+		store := &fakeIssueStore{}
+		svc := &ScanTaskService{issueStore: store}
+
+		_, _, err := svc.saveAIIssues(testAIContext(),
+			[]*scanModel.ScanIssue{testAIIssue("k1")}, testAIPullRequest())
+
+		require.NoError(t, err)
+		assert.Equal(t, []string{constant.ScanIssueCreatedByAI}, store.createdBy)
+	})
+
+	t.Run("无 MR", func(t *testing.T) {
+		store := &fakeIssueStore{}
+		svc := &ScanTaskService{issueStore: store}
+
+		_, _, err := svc.saveAIIssuesForExecution(testAIContext(),
+			[]*scanModel.ScanIssue{testAIIssue("k1")},
+			&executionModel.Execution{ID: 3, Ref: "refs/heads/main", CreatedBy: "tester"}, 9)
+
+		require.NoError(t, err)
+		assert.Equal(t, []string{constant.ScanIssueCreatedByAI}, store.createdBy)
+	})
 }
 
 // saveAIIssues 返回实际插入/跳过的条数，而不是输入条数
