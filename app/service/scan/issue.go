@@ -22,8 +22,8 @@ import (
 	scanModel "github.com/easysoft/gitfox-community/app/model/scan"
 	scanStore "github.com/easysoft/gitfox-community/app/store/scan"
 	"github.com/easysoft/gitfox-community/pkg/database"
-	gitAPI "github.com/easysoft/gitfox-community/pkg/git/api"
 	"github.com/easysoft/gitfox-community/pkg/errors"
+	gitAPI "github.com/easysoft/gitfox-community/pkg/git/api"
 	"github.com/easysoft/gitfox-community/pkg/logger"
 )
 
@@ -161,7 +161,7 @@ func (s *ScanTaskService) AnalyzeTaskUploadReport(ctx context.Context, repoID, t
 		var saveErr error
 		var added, skipped int
 		if execution != nil {
-			// 无 MR 场景：以 executionID 查出的执行数据填充（createdBy/ref 等）
+			// 无 MR 场景：以 executionID 查出的执行数据填充归属（ref 等）
 			added, skipped, saveErr = s.saveAIIssuesForExecution(ctx, inputIssues, execution, int64(repoID))
 		} else {
 			added, skipped, saveErr = s.saveAIIssues(ctx, inputIssues, ppm)
@@ -548,11 +548,11 @@ func (s *ScanTaskService) saveAIIssues(ctx context.Context, issues []*scanModel.
 		// 和按 repoBranch 分组时命中不到
 		item.RepoBranch = gitAPI.GetReferenceFromBranchName(ppm.SourceBranch)
 	}
-	return s.insertAIIssues(ctx, issues, ppm.CreatedBy)
+	return s.insertAIIssues(ctx, issues)
 }
 
 // saveAIIssuesForExecution 无 MR（ppmID=0）场景：AI issues 归属到 executionID 对应的执行，
-// 归属数据（createdBy/ref/repoID）由 execution 记录填充，与 ppm 关联的字段全部置 0/留空。
+// 归属数据（ref/repoID）由 execution 记录填充，与 ppm 关联的字段全部置 0/留空。
 // execution.Ref 本身即完整 ref（refs/heads/xxx、refs/pullreq/N/head），与 saveAIIssues 的
 // 归一化口径一致，这里不做转换
 func (s *ScanTaskService) saveAIIssuesForExecution(ctx context.Context, issues []*scanModel.ScanIssue, execution *executionModel.Execution, repoID int64) (int, int, error) {
@@ -565,12 +565,13 @@ func (s *ScanTaskService) saveAIIssuesForExecution(ctx context.Context, issues [
 		item.RepoID = repoID
 		item.RepoBranch = execution.Ref
 	}
-	return s.insertAIIssues(ctx, issues, execution.CreatedBy)
+	return s.insertAIIssues(ctx, issues)
 }
 
 // insertAIIssues 直接批量插入 AI 类型的 issues（按 key 去重）
 // 返回实际插入与跳过的条数（跳过的 key 已存在）
-func (s *ScanTaskService) insertAIIssues(ctx context.Context, issues []*scanModel.ScanIssue, createdBy string) (int, int, error) {
+// 创建人固定为 AI（constant.ScanIssueCreatedByAI），不取 MR 创建人或执行创建人
+func (s *ScanTaskService) insertAIIssues(ctx context.Context, issues []*scanModel.ScanIssue) (int, int, error) {
 	if len(issues) == 0 {
 		return 0, 0, nil
 	}
@@ -599,7 +600,7 @@ func (s *ScanTaskService) insertAIIssues(ctx context.Context, issues []*scanMode
 			Resolution:  &emptyResolution,
 			IgnoredDate: &emptyIgnoredDate,
 			Payload:     string(item.Payload),
-			CreatedBy:   createdBy,
+			CreatedBy:   constant.ScanIssueCreatedByAI,
 			Category:    string(item.Category),
 			Severity:    string(item.Severity),
 		})
