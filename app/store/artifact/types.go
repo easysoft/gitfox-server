@@ -28,6 +28,7 @@ type artifactLib struct {
 	SpaceID     int64           `gorm:"column:spaceID"`
 	RepoID      int64           `gorm:"column:repoID"`
 	Format      string          `gorm:"column:type"`
+	Mode        string          `gorm:"column:mode"`
 	Type        string          `gorm:"column:scope"`
 	CreatedBy   string          `gorm:"column:createdBy"`
 	CreatedDate *datetime.Local `gorm:"column:createdDate"`
@@ -287,6 +288,7 @@ func viewToModel(v *artifactLib) *model.ArtifactView {
 		SpaceID:     v.SpaceID,
 		RepoID:      v.RepoID,
 		Format:      model.ArtifactFormat(v.Format),
+		Mode:        model.ArtifactMode(v.Mode),
 		Type:        model.ArtifactViewType(v.Type),
 		CreatedBy:   v.CreatedBy,
 		CreatedDate: v.CreatedDate,

@@ -12,9 +12,9 @@ func (s ArtifactFormat) Sanitize() (ArtifactFormat, bool)       { return Sanitiz
 func GetAllArtifactFormats() ([]ArtifactFormat, ArtifactFormat) { return artifactFormats, "" }
 
 const (
-	ArtifactFormatGeneric ArtifactFormat = "file"
-	ArtifactFormatRaw     ArtifactFormat = "raw"
-	// ArtifactFormatMaven     ArtifactFormat = "maven"
+	ArtifactFormatGeneric   ArtifactFormat = "file"
+	ArtifactFormatRaw       ArtifactFormat = "raw"
+	ArtifactFormatMaven     ArtifactFormat = "maven"
 	ArtifactFormatContainer ArtifactFormat = "container"
 	// ArtifactFormatHelm      ArtifactFormat = "helm"
 	// ArtifactFormatPypi      ArtifactFormat = "pypi"
@@ -24,7 +24,7 @@ const (
 var artifactFormats = sortEnum([]ArtifactFormat{
 	ArtifactFormatGeneric,
 	ArtifactFormatRaw,
-	// ArtifactFormatMaven,
+	ArtifactFormatMaven,
 	ArtifactFormatContainer,
 	// ArtifactFormatHelm,
 	// ArtifactFormatPypi,

@@ -38,12 +38,14 @@ artifact:
   lib_query_error: "查询制品视图失败."
   lib_scope_mismatch: "指定的制品视图与请求中的空间或仓库不匹配."
   lib_create_error: "创建制品视图失败."
-  lib_format_required: "请选择制品格式（format），可选值：file, raw, container." # file, raw, maven, container, helm, pypi, npm.
-  lib_format_invalid: "不支持的制品格式，仅支持: file, raw, container." # file, raw, maven, container, helm, pypi, npm.
+  lib_format_required: "请选择制品格式（format），可选值：file, raw, maven, container."
+  lib_format_invalid: "不支持的制品格式，仅支持: file, raw, maven, container."
+  lib_mode_required: "Maven 仓库模式不能为空，可选值：hosted、proxy."
+  lib_mode_invalid: "不支持的 Maven 仓库模式，可选值：hosted、proxy."
   lib_name_required: "制品库名称不能为空."
   lib_name_too_long: "制品库名称过长，最多 128 个字符."
-  lib_name_invalid_chars: "制品库名称不得包含空白字符或 / \" 等特殊字符."
-  lib_name_non_ascii_not_allowed: "版本化制品库名称仅允许英文字母、数字、中划线、下划线和英文句号，不允许中文等字符." # container/raw/helm/pypi/npm/maven
+  lib_name_invalid_chars: "制品库名称仅支持英文、数字、下划线（_）、中横线（-）、英文句号（.）."
+  lib_name_non_ascii_not_allowed: "制品库名称仅支持英文、数字、下划线（_）、中横线（-）、英文句号（.）."
 
   # Parse & Upload
   space_id_required: "当 repoID 存在时，spaceID 是必填的."

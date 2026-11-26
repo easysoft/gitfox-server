@@ -19,16 +19,21 @@ func TestCreateArtifactViewReq_Validate(t *testing.T) {
 		wantErr bool
 		wantKey i18n.I18nKey // 为空表示不校验
 	}{
-		{name: "file 允许中文英文点和大写", req: CreateArtifactLibReq{Name: "测试.Test_name-01", Format: "file"}, wantErr: false},
-		{name: "raw 允许英文点", req: CreateArtifactLibReq{Name: "a.b_c-d", Format: "raw"}, wantErr: false},
-		{name: "container 允许英文点", req: CreateArtifactLibReq{Name: "my.container_01", Format: "container"}, wantErr: false},
-		{name: "container 禁中文", req: CreateArtifactLibReq{Name: "测试container", Format: "container"}, wantErr: true, wantKey: i18n.ArtifactLibNameNonAsciiNotAllowed},
-		{name: "空名称", req: CreateArtifactLibReq{Name: "   ", Format: "file"}, wantErr: true, wantKey: i18n.ArtifactLibNameRequired},
-		{name: "非法字符 /", req: CreateArtifactLibReq{Name: "bad/name", Format: "file"}, wantErr: true, wantKey: i18n.ArtifactLibNameInvalidChars},
-		{name: "非法字符 空白", req: CreateArtifactLibReq{Name: "bad name", Format: "file"}, wantErr: true, wantKey: i18n.ArtifactLibNameInvalidChars},
-		{name: "不支持的 format", req: CreateArtifactLibReq{Name: "ok", Format: "rpm"}, wantErr: true, wantKey: i18n.ArtifactLibFormatInvalid},
-		{name: "空 format", req: CreateArtifactLibReq{Name: "ok", Format: ""}, wantErr: true, wantKey: i18n.ArtifactLibFormatRequired},
-		{name: "空白 format", req: CreateArtifactLibReq{Name: "ok", Format: "   "}, wantErr: true, wantKey: i18n.ArtifactLibFormatRequired},
+		{name: "file 保持原有规则并允许中文", req: CreateArtifactLibReq{Name: "测试.Test_name-01", Code: "file-repo", Format: "file"}, wantErr: false},
+		{name: "raw 允许英文字母数字和分隔符", req: CreateArtifactLibReq{Name: "a.b_c-D1", Code: "raw-repo", Format: "raw"}, wantErr: false},
+		{name: "maven hosted 模式", req: CreateArtifactLibReq{Name: "Maven_Repo-1.0", Code: "maven-repo", Format: "maven", Mode: "hosted"}, wantErr: false},
+		{name: "maven proxy 模式", req: CreateArtifactLibReq{Name: "Maven_Repo-1.0", Code: "maven-repo", Format: "maven", Mode: " Proxy "}, wantErr: false},
+		{name: "maven 模式必填", req: CreateArtifactLibReq{Name: "Maven_Repo-1.0", Code: "maven-repo", Format: "maven"}, wantErr: true, wantKey: i18n.ArtifactLibModeRequired},
+		{name: "maven 旧版本模式非法", req: CreateArtifactLibReq{Name: "Maven_Repo-1.0", Code: "maven-repo", Format: "maven", Mode: "release"}, wantErr: true, wantKey: i18n.ArtifactLibModeInvalid},
+		{name: "非 maven 忽略 mode", req: CreateArtifactLibReq{Name: "file-repo", Code: "file-repo", Format: "file", Mode: "hosted"}, wantErr: false},
+		{name: "container 允许英文字母数字和分隔符", req: CreateArtifactLibReq{Name: "my.container_01", Code: "container-repo", Format: "container"}, wantErr: false},
+		{name: "禁中文", req: CreateArtifactLibReq{Name: "测试container", Code: "container-repo", Format: "container"}, wantErr: true, wantKey: i18n.ArtifactLibNameInvalidChars},
+		{name: "空名称", req: CreateArtifactLibReq{Name: "   ", Code: "file-repo", Format: "file"}, wantErr: true, wantKey: i18n.ArtifactLibNameRequired},
+		{name: "非法字符 /", req: CreateArtifactLibReq{Name: "bad/name", Code: "file-repo", Format: "file"}, wantErr: true, wantKey: i18n.ArtifactLibNameInvalidChars},
+		{name: "非法字符 空白", req: CreateArtifactLibReq{Name: "bad name", Code: "file-repo", Format: "file"}, wantErr: true, wantKey: i18n.ArtifactLibNameInvalidChars},
+		{name: "不支持的 format", req: CreateArtifactLibReq{Name: "ok", Code: "rpm-repo", Format: "rpm"}, wantErr: true, wantKey: i18n.ArtifactLibFormatInvalid},
+		{name: "空 format", req: CreateArtifactLibReq{Name: "ok", Code: "empty-format", Format: ""}, wantErr: true, wantKey: i18n.ArtifactLibFormatRequired},
+		{name: "空白 format", req: CreateArtifactLibReq{Name: "ok", Code: "blank-format", Format: "   "}, wantErr: true, wantKey: i18n.ArtifactLibFormatRequired},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -49,6 +54,34 @@ func TestCreateArtifactViewReq_Validate(t *testing.T) {
 	}
 }
 
+func TestCreateArtifactViewReq_ValidateModeNormalization(t *testing.T) {
+	mavenReq := CreateArtifactLibReq{
+		Name:   "maven-repo",
+		Code:   "maven-repo",
+		Format: "maven",
+		Mode:   " Proxy ",
+	}
+	if err := mavenReq.Validate(); err != nil {
+		t.Fatalf("unexpected maven validation error: %v", err)
+	}
+	if mavenReq.Mode != string(ArtifactModeProxy) {
+		t.Fatalf("expected normalized maven mode %q, got %q", ArtifactModeProxy, mavenReq.Mode)
+	}
+
+	fileReq := CreateArtifactLibReq{
+		Name:   "file-repo",
+		Code:   "file-repo",
+		Format: "file",
+		Mode:   string(ArtifactModeHosted),
+	}
+	if err := fileReq.Validate(); err != nil {
+		t.Fatalf("unexpected file validation error: %v", err)
+	}
+	if fileReq.Mode != "" {
+		t.Fatalf("expected non-maven mode to be cleared, got %q", fileReq.Mode)
+	}
+}
+
 func TestRefreshTreeReq_Validate(t *testing.T) {
 	cases := []struct {
 		name    string
@@ -58,8 +91,9 @@ func TestRefreshTreeReq_Validate(t *testing.T) {
 		{name: "空 format 视为 all", format: "", wantErr: false},
 		{name: "all", format: "all", wantErr: false},
 		{name: "file", format: "file", wantErr: false},
+		{name: "maven", format: "maven", wantErr: false},
 		{name: "container", format: "container", wantErr: false},
-		{name: "helm", format: "helm", wantErr: false},
+		{name: "helm", format: "helm", wantErr: true},
 		{name: "不支持的 format", format: "rpm", wantErr: true},
 	}
 	for _, tc := range cases {

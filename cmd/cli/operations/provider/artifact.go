@@ -37,6 +37,13 @@ var ArtifactBatchDownloadWireSet = wire.NewSet(
 	artifactSvc.NewNoopBatchDownloader,
 )
 
+// CommunityArtifactFormatWireSet binds the community-edition artifact format
+// policy. The paid edition replaces this with its own policy.
+var CommunityArtifactFormatWireSet = wire.NewSet(
+	wire.Bind(new(artifactSvc.ArtifactFormatPolicy), new(*artifactSvc.CommunityArtifactFormatPolicy)),
+	artifactSvc.NewCommunityArtifactFormatPolicy,
+)
+
 // ProvideArtifactConfig 从全局配置中提取制品库子配置。
 func ProvideArtifactConfig(cfg *config.Config) *config.ArtifactConfig {
 	cfg.Artifact.Sanitize()

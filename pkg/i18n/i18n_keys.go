@@ -56,11 +56,13 @@ const (
 	ArtifactGroupQueryError                 I18nKey = "artifact.group_query_error"                   // 查询制品分组失败.
 	ArtifactLibCodeInvalid                  I18nKey = "artifact.lib_code_invalid"                    // 制品库标识不符合规范,首尾字符必须是字母数字,中间可包含字母数字.-_
 	ArtifactLibCreateError                  I18nKey = "artifact.lib_create_error"                    // 创建制品视图失败.
-	ArtifactLibFormatInvalid                I18nKey = "artifact.lib_format_invalid"                  // 不支持的制品格式,仅支持: file, raw, container.
-	ArtifactLibFormatRequired               I18nKey = "artifact.lib_format_required"                 // 请选择制品格式(format),可选值:file, raw, container.
+	ArtifactLibFormatInvalid                I18nKey = "artifact.lib_format_invalid"                  // 不支持的制品格式,仅支持: file, raw, maven, container.
+	ArtifactLibFormatRequired               I18nKey = "artifact.lib_format_required"                 // 请选择制品格式(format),可选值:file, raw, maven, container.
+	ArtifactLibModeInvalid                  I18nKey = "artifact.lib_mode_invalid"                    // 不支持的 Maven 仓库模式,可选值:hosted、proxy.
+	ArtifactLibModeRequired                 I18nKey = "artifact.lib_mode_required"                   // Maven 仓库模式不能为空,可选值:hosted、proxy.
 	ArtifactLibNameDuplicate                I18nKey = "artifact.lib_name_duplicate"                  // 同名制品库视图已存在.
-	ArtifactLibNameInvalidChars             I18nKey = "artifact.lib_name_invalid_chars"              // 制品库名称不得包含空白字符或 / " 等特殊字符.
-	ArtifactLibNameNonAsciiNotAllowed       I18nKey = "artifact.lib_name_non_ascii_not_allowed"      // 版本化制品库名称仅允许英文字母、数字、中划线、下划线和英文句号,不允许中文等字符.
+	ArtifactLibNameInvalidChars             I18nKey = "artifact.lib_name_invalid_chars"              // 制品库名称仅支持英文、数字、下划线(_)、中横线(-)、英文句号(.).
+	ArtifactLibNameNonAsciiNotAllowed       I18nKey = "artifact.lib_name_non_ascii_not_allowed"      // 制品库名称仅支持英文、数字、下划线(_)、中横线(-)、英文句号(.).
 	ArtifactLibNameRequired                 I18nKey = "artifact.lib_name_required"                   // 制品库名称不能为空.
 	ArtifactLibNameTooLong                  I18nKey = "artifact.lib_name_too_long"                   // 制品库名称过长,最多 128 个字符.
 	ArtifactLibNotFound                     I18nKey = "artifact.lib_not_found"                       // 指定的制品视图不存在.

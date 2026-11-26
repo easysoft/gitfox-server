@@ -52,15 +52,16 @@ var _ Interface = (*Service)(nil)
 
 // Service 是制品库的核心业务服务。
 type Service struct {
-	db          *gorm.DB
-	artStore    artifactStore.Interface
-	spaceStore  spaceStore.Interface
-	repoStore   repoStore.Interface
-	userStore   *userStore.Store
-	fileStore   storage.ContentStorage
-	scheduler   JobScheduler
-	config      *config.ArtifactConfig // 制品库配置（回收站保留期、GC 间隔等）
-	urlProvider urlProviderPkg.Provider
+	db           *gorm.DB
+	artStore     artifactStore.Interface
+	spaceStore   spaceStore.Interface
+	repoStore    repoStore.Interface
+	userStore    *userStore.Store
+	fileStore    storage.ContentStorage
+	scheduler    JobScheduler
+	config       *config.ArtifactConfig // 制品库配置（回收站保留期、GC 间隔等）
+	urlProvider  urlProviderPkg.Provider
+	formatPolicy ArtifactFormatPolicy
 }
 
 // NewService 创建制品库服务。使用 StorageDriver 内部构建 ContentStorage，
@@ -75,6 +76,7 @@ func NewService(
 	scheduler JobScheduler,
 	cfg *config.ArtifactConfig,
 	urlProvider urlProviderPkg.Provider,
+	formatPolicy ArtifactFormatPolicy,
 ) (*Service, error) {
 	fs, err := storage.NewCommonContentStore(context.Background(), d,
 		storage.WithPrefix(artifactStoragePrefix))
@@ -84,15 +86,16 @@ func NewService(
 	// 校验并修正配置：确保 GCInterval >= RecycleBinRetention
 	cfg.Sanitize()
 	return &Service{
-		db:          db,
-		artStore:    artStore,
-		spaceStore:  spaceStore,
-		repoStore:   repoStore,
-		userStore:   uStore,
-		fileStore:   fs,
-		scheduler:   scheduler,
-		config:      cfg,
-		urlProvider: urlProvider,
+		db:           db,
+		artStore:     artStore,
+		spaceStore:   spaceStore,
+		repoStore:    repoStore,
+		userStore:    uStore,
+		fileStore:    fs,
+		scheduler:    scheduler,
+		config:       cfg,
+		urlProvider:  urlProvider,
+		formatPolicy: formatPolicy,
 	}, nil
 }
 
@@ -106,6 +109,12 @@ func (s *Service) FileStore() storage.ContentStorage {
 func (s *Service) CreateLib(ctx context.Context, req *model.CreateArtifactLibReq) (*model.ArtifactView, error) {
 	if err := req.Validate(); err != nil {
 		return nil, err
+	}
+	if !s.formatPolicy.IsCreateFormatAllowed(model.ArtifactFormat(req.Format)) {
+		return nil, pkgErrors.WithI18nKey(
+			fmt.Errorf("artifact format %s requires a paid edition", req.Format),
+			i18n.ArtifactLibFormatInvalid,
+		)
 	}
 
 	// repoID 不为空时，spaceID 必须同时存在
@@ -149,6 +158,7 @@ func (s *Service) CreateLib(ctx context.Context, req *model.CreateArtifactLibReq
 		SpaceID:     req.SpaceID,
 		RepoID:      req.RepoID,
 		Format:      artifact.ArtifactFormat(req.Format),
+		Mode:        artifact.ArtifactMode(req.Mode),
 		Type:        viewType,
 		CreatedBy:   session.User.Account,
 		EditedBy:    session.User.Account,

@@ -259,7 +259,8 @@ func NewApp(mode string) (*App, func(), error) {
 	userStore := user.NewUserStore(db)
 	jobScheduler := provider.ProvideArtifactJobScheduler(jobsScheduler)
 	artifactConfig := provider.ProvideArtifactConfig(config)
-	artifactService, err := artifact2.NewService(db, artifactStore, spaceStore, store, userStore, storageDriver, jobScheduler, artifactConfig, urlProvider)
+	communityArtifactFormatPolicy := artifact2.NewCommunityArtifactFormatPolicy()
+	artifactService, err := artifact2.NewService(db, artifactStore, spaceStore, store, userStore, storageDriver, jobScheduler, artifactConfig, urlProvider, communityArtifactFormatPolicy)
 	if err != nil {
 		cleanup2()
 		cleanup()
