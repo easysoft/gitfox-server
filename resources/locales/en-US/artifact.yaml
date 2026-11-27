@@ -40,6 +40,7 @@ artifact:
   lib_create_error: "Failed to create artifact view."
   lib_format_required: "Artifact format is required. Allowed values: file, raw, maven, container."
   lib_format_invalid: "Unsupported artifact format. Supported: file, raw, maven, container."
+  lib_format_not_allowed: "The selected artifact format is not available in the current edition."
   lib_mode_required: "Maven repository mode is required. Allowed values: hosted, proxy."
   lib_mode_invalid: "Unsupported Maven repository mode. Allowed values: hosted, proxy."
   lib_name_required: "Artifact view name is required."

@@ -168,7 +168,6 @@ func (r *CreateArtifactLibReq) Validate() error {
 			i18n.ArtifactLibFormatInvalid,
 		)
 	}
-	r.Format = string(format)
 
 	// 3. Name 合法性校验（复用 ValidateViewName）
 	name, err := ValidateLibName(r.Name, ArtifactFormat(r.Format))

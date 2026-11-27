@@ -40,6 +40,7 @@ artifact:
   lib_create_error: "创建制品视图失败."
   lib_format_required: "请选择制品格式（format），可选值：file, raw, maven, container."
   lib_format_invalid: "不支持的制品格式，仅支持: file, raw, maven, container."
+  lib_format_not_allowed: "当前版本不支持该制品格式."
   lib_mode_required: "Maven 仓库模式不能为空，可选值：hosted、proxy."
   lib_mode_invalid: "不支持的 Maven 仓库模式，可选值：hosted、proxy."
   lib_name_required: "制品库名称不能为空."

@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	model "github.com/easysoft/gitfox-community/app/model/artifact"
+	pkgErrors "github.com/easysoft/gitfox-community/pkg/errors"
+	"github.com/easysoft/gitfox-community/pkg/i18n"
 )
 
 func TestCommunityArtifactFormatPolicy(t *testing.T) {
@@ -31,7 +33,7 @@ func TestCommunityArtifactFormatPolicy(t *testing.T) {
 	}
 }
 
-func TestCreateLibRejectsPaidFormatInCommunity(t *testing.T) {
+func TestCreateLibRejectsUnavailableFormatInCommunity(t *testing.T) {
 	svc := &Service{formatPolicy: NewCommunityArtifactFormatPolicy()}
 	_, err := svc.CreateLib(context.Background(), &model.CreateArtifactLibReq{
 		Name:   "maven-repo",
@@ -41,5 +43,8 @@ func TestCreateLibRejectsPaidFormatInCommunity(t *testing.T) {
 	})
 	if err == nil {
 		t.Fatal("expected community edition to reject maven format")
+	}
+	if got := pkgErrors.GetI18nKey(err); got != i18n.ArtifactLibFormatNotAllowed {
+		t.Fatalf("i18n key = %q, want %q", got, i18n.ArtifactLibFormatNotAllowed)
 	}
 }

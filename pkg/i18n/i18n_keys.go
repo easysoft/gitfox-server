@@ -57,6 +57,7 @@ const (
 	ArtifactLibCodeInvalid                  I18nKey = "artifact.lib_code_invalid"                    // 制品库标识不符合规范,首尾字符必须是字母数字,中间可包含字母数字.-_
 	ArtifactLibCreateError                  I18nKey = "artifact.lib_create_error"                    // 创建制品视图失败.
 	ArtifactLibFormatInvalid                I18nKey = "artifact.lib_format_invalid"                  // 不支持的制品格式,仅支持: file, raw, maven, container.
+	ArtifactLibFormatNotAllowed             I18nKey = "artifact.lib_format_not_allowed"              // 当前版本不支持该制品格式.
 	ArtifactLibFormatRequired               I18nKey = "artifact.lib_format_required"                 // 请选择制品格式(format),可选值:file, raw, maven, container.
 	ArtifactLibModeInvalid                  I18nKey = "artifact.lib_mode_invalid"                    // 不支持的 Maven 仓库模式,可选值:hosted、proxy.
 	ArtifactLibModeRequired                 I18nKey = "artifact.lib_mode_required"                   // Maven 仓库模式不能为空,可选值:hosted、proxy.

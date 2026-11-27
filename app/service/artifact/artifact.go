@@ -112,8 +112,8 @@ func (s *Service) CreateLib(ctx context.Context, req *model.CreateArtifactLibReq
 	}
 	if !s.formatPolicy.IsCreateFormatAllowed(model.ArtifactFormat(req.Format)) {
 		return nil, pkgErrors.WithI18nKey(
-			fmt.Errorf("artifact format %s requires a paid edition", req.Format),
-			i18n.ArtifactLibFormatInvalid,
+			fmt.Errorf("artifact format %s is not allowed in the current edition", req.Format),
+			i18n.ArtifactLibFormatNotAllowed,
 		)
 	}
 
