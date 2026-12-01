@@ -595,6 +595,8 @@ const (
 	CommitListSuccess          I18nKey = "commit.list_success"           // 查询提交列表成功.
 	CommitPathParamError       I18nKey = "commit.path_param_error"       // Path 参数解析失败.
 	CommitQueryParamError      I18nKey = "commit.query_param_error"      // Query 参数解析失败.
+	CommitShaInvalid           I18nKey = "commit.sha_invalid"            // 提交 SHA 参数无效:%s,请检查格式.
+	CommitShaRequired          I18nKey = "commit.sha_required"           // 提交 SHA 不能为空.
 
 	// Condition 相关常量
 	ConditionBatchCreateError   I18nKey = "condition.batch_create_error"   // 触发器条件批量创建失败.
@@ -812,6 +814,8 @@ const (
 	PullrequestMergeViolations               I18nKey = "pullrequest.merge_violations"                   // 合并冲突
 	PullrequestPathParamError                I18nKey = "pullrequest.path_param_error"                   // Path 参数解析失败.
 	PullrequestQuerySuccess                  I18nKey = "pullrequest.query_success"                      // 查询 Pull Request 成功
+	PullrequestSourceBranchInvalid           I18nKey = "pullrequest.source_branch_invalid"              // 源分支参数无效:%s,请检查分支名称.
+	PullrequestTargetBranchInvalid           I18nKey = "pullrequest.target_branch_invalid"              // 目标分支参数无效:%s,请检查分支名称.
 
 	// Repo 相关常量
 	RepoBodyParamError                 I18nKey = "repo.body_param_error"                    // Body 参数解析失败.

@@ -120,6 +120,10 @@ func listSuccess(c *gin.Context, data interface{}, listArgs interface{}, code i1
 // data: object data
 func objectErr(c *gin.Context, err error, httpStatus int, args ...interface{}) {
 	code := errors.GetI18nKey(err)
+	// 未显式指定格式化参数时，使用错误对象携带的参数填充翻译占位符
+	if len(args) == 0 {
+		args = errors.GetI18nArgs(err)
+	}
 	var message string
 	if code == i18n.ErrorDefault {
 		message = err.Error()
