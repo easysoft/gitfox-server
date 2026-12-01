@@ -136,10 +136,11 @@ func WithMessage(err error, msg string) error {
 // WithI18nKey 添加国际化键
 func WithI18nKey(err error, i18nKey i18n.I18nKey) error {
 	if customErr, ok := err.(customError); ok {
+		// 换 key 后旧的格式化参数不再适用，必须丢弃，避免旧参数被套用到新文案。
+		// 如需同时设置参数请使用 WithI18nKeyArgs。
 		return customError{
 			errorType:     customErr.errorType,
 			i18nKey:       i18nKey,
-			i18nArgs:      customErr.i18nArgs,
 			httpStatus:    customErr.httpStatus,
 			originalError: customErr.originalError,
 			context:       customErr.context,
