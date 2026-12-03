@@ -28,6 +28,14 @@ type errorContext struct {
 	Message string
 }
 
+// copyCustom 复制 customError 的全部元信息（errorType、i18nKey、i18nArgs、httpStatus、context），
+// 并把底层错误替换为 newErr。
+// 所有包装函数统一经由它重建错误，避免在 WithI18nKey/WithI18nKeyArgs 之后再包一层时丢失 i18nKey、i18nArgs、httpStatus。
+func copyCustom(err customError, newErr error) customError {
+	err.originalError = newErr
+	return err
+}
+
 func Is(err, target error) bool { return errors.Is(err, target) }
 
 // As 查找 err 链中是否有与 target 匹配的错误
@@ -43,7 +51,8 @@ func (errorType ErrorType) Newf(msg string, args ...interface{}) error {
 	return customError{errorType: errorType, originalError: errors.Errorf(msg, args...)}
 }
 
-// Wrap 创建一个新的包装错误
+// Wrap 创建一个新的包装错误。
+// 注意：本函数是显式改换错误类型的入口，不继承原错误的 i18n 元信息，详见 Wrapf。
 func (errorType ErrorType) Wrap(err error, msg string) error {
 	if err == nil {
 		return nil
@@ -51,7 +60,15 @@ func (errorType ErrorType) Wrap(err error, msg string) error {
 	return errorType.Wrapf(err, "%s", msg)
 }
 
-// Wrapf 创建新的包装错误，格式化消息
+// Wrapf 创建新的包装错误，格式化消息。
+//
+// 注意：本函数用于给错误显式改换 ErrorType，属于"换类型即换语义"的入口，
+// 不会从 err（即使它已是 customError）继承 i18nKey、i18nArgs、httpStatus、context。
+// 因为 i18nKey 决定用户可见文案，保留旧 key 会让响应渲染出旧语义的文案并压过本次的 msg，
+// 出现"类型是参数错误、文案是资源不存在"这类不一致。
+// 用户可见文案需由调用方在边界处通过 WithI18nKey/WithI18nKeyArgs 重新设置。
+// 与 WithMessage、WithMessagef、AddErrorContext、包级 Wrapf 等经 copyCustom 保留元信息的
+// 普通包装不同，此处不要改用 copyCustom。
 func (errorType ErrorType) Wrapf(err error, msg string, args ...interface{}) error {
 	if err == nil {
 		return nil
@@ -102,11 +119,7 @@ func Wrapf(err error, msg string, args ...interface{}) error {
 	}
 	wrappedError := errors.Wrapf(err, msg, args...)
 	if customErr, ok := err.(customError); ok {
-		return customError{
-			errorType:     customErr.errorType,
-			originalError: wrappedError,
-			context:       customErr.context,
-		}
+		return copyCustom(customErr, wrappedError)
 	}
 
 	return customError{errorType: NoType, originalError: wrappedError}
@@ -127,7 +140,7 @@ func WithMessage(err error, msg string) error {
 	}
 
 	if customErr, ok := err.(customError); ok {
-		return customError{errorType: customErr.errorType, originalError: errors.WithMessage(customErr.originalError, msg)}
+		return copyCustom(customErr, errors.WithMessage(customErr.originalError, msg))
 	}
 
 	return customError{errorType: NoType, originalError: errors.WithMessage(err, msg)}
@@ -138,13 +151,10 @@ func WithI18nKey(err error, i18nKey i18n.I18nKey) error {
 	if customErr, ok := err.(customError); ok {
 		// 换 key 后旧的格式化参数不再适用，必须丢弃，避免旧参数被套用到新文案。
 		// 如需同时设置参数请使用 WithI18nKeyArgs。
-		return customError{
-			errorType:     customErr.errorType,
-			i18nKey:       i18nKey,
-			httpStatus:    customErr.httpStatus,
-			originalError: customErr.originalError,
-			context:       customErr.context,
-		}
+		newErr := copyCustom(customErr, customErr.originalError)
+		newErr.i18nKey = i18nKey
+		newErr.i18nArgs = nil
+		return newErr
 	}
 
 	// 如果 err 为 nil，创建一个新的错误，使用 i18nKey 作为消息
@@ -180,14 +190,9 @@ func WithHttpStatus(err error, httpStatus int) error {
 	}
 
 	if customErr, ok := err.(customError); ok {
-		return customError{
-			errorType:     customErr.errorType,
-			i18nKey:       customErr.i18nKey,
-			i18nArgs:      customErr.i18nArgs,
-			httpStatus:    httpStatus,
-			originalError: customErr.originalError,
-			context:       customErr.context,
-		}
+		newErr := copyCustom(customErr, customErr.originalError)
+		newErr.httpStatus = httpStatus
+		return newErr
 	}
 
 	return customError{errorType: NoType, httpStatus: httpStatus, originalError: err}
@@ -218,7 +223,7 @@ func WithMessagef(err error, msg string, args ...interface{}) error {
 	}
 
 	if customErr, ok := err.(customError); ok {
-		return customError{errorType: customErr.errorType, originalError: errors.WithMessagef(customErr.originalError, msg, args...)}
+		return copyCustom(customErr, errors.WithMessagef(customErr.originalError, msg, args...))
 	}
 
 	return customError{errorType: NoType, originalError: errors.WithMessagef(err, msg, args...)}
@@ -231,7 +236,9 @@ func AddErrorContext(err error, field, message string) error {
 	}
 	context := errorContext{Field: field, Message: message}
 	if customErr, ok := err.(customError); ok {
-		return customError{errorType: customErr.errorType, originalError: customErr.originalError, context: context}
+		newErr := copyCustom(customErr, customErr.originalError)
+		newErr.context = context
+		return newErr
 	}
 
 	return customError{errorType: NoType, originalError: err, context: context}
