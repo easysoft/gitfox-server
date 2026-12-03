@@ -50,8 +50,8 @@ func (a *MembershipAuthorizer) Check(ctx context.Context, session *auth.Session,
 		return true, nil
 	}
 
-	// pipeline 权限
-	if account == "pipeline" {
+	// pipeline 权限：仅信任由流水线认证创建的会话，避免同名普通用户获得全权限。
+	if session.Pipeline {
 		return true, nil
 	}
 

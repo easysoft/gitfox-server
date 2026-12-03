@@ -6,6 +6,7 @@ package authn
 
 import (
 	"crypto/md5"
+	"crypto/subtle"
 	"encoding/hex"
 
 	"github.com/easysoft/gitfox-community/app/constant"
@@ -50,14 +51,15 @@ func (a *BasicAuthenticator) Authenticate(r *gin.Context) (*auth.Session, error)
 	}
 
 	if userName == a.pipelineAuth.UserName {
-		if passwd != a.pipelineAuth.Password {
+		if a.pipelineAuth.Password == "" ||
+			subtle.ConstantTimeCompare([]byte(passwd), []byte(a.pipelineAuth.Password)) != 1 {
 			return nil, constant.ErrUnauthorized
 		}
 		userInfo := principal.User{
 			Account: a.pipelineAuth.UserName,
 			Email:   HeaderAdminEmail,
 		}
-		return &auth.Session{User: &userInfo}, nil
+		return &auth.Session{User: &userInfo, Pipeline: true}, nil
 	}
 
 	user, err := a.userStore.FindByAccount(r, userName)

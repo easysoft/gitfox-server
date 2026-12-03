@@ -26,9 +26,9 @@ import (
 
 	"github.com/easysoft/gitfox-community/configs"
 	"github.com/easysoft/gitfox-community/pkg/i18n"
-	"github.com/easysoft/gitfox-community/pkg/utils/netutil"
 	clii18n "github.com/easysoft/gitfox-community/pkg/i18n/cli"
 	"github.com/easysoft/gitfox-community/pkg/utils/common"
+	"github.com/easysoft/gitfox-community/pkg/utils/netutil"
 )
 
 // t 是 clii18n.T 的简写，用于在代码中简洁地调用翻译函数。
@@ -574,6 +574,16 @@ func saveEnvFile(existing map[string]string, db *dbConfig, workspace, serverHost
 		"GITFOX_SERVER_HOST":        serverHost,
 		"GITFOX_DEVOPS_URL":         devopsURL,
 	}
+
+	// 每个安装生成独立的流水线认证密码；保留用户已配置的自定义值，轮换已公开的旧默认值。
+	pipelinePassword := existing[pipelineAuthPasswordEnvKey]
+	if pipelinePassword == "" || isLegacyPipelineAuthPassword(pipelinePassword) {
+		pipelinePassword, err = newPipelineAuthPassword()
+		if err != nil {
+			return "", fmt.Errorf("generate pipeline auth password: %w", err)
+		}
+	}
+	overrides[pipelineAuthPasswordEnvKey] = pipelinePassword
 
 	// 合并用户已有其他配置项
 	for k, v := range existing {
