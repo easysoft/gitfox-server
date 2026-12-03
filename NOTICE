@@ -1,0 +1,61 @@
+GitFox Community
+
+Copyright 2009-2026 渠成极客软件（青岛）有限公司
+(Qucheng Geek Software (Qingdao) Co., Ltd. www.gitfox.net)
+
+This distribution contains portions adapted from Harness, Inc. under the
+Apache License, Version 2.0.
+
+Original Harness NOTICE:
+
+Copyright 2024 Harness, Inc.
+
+This product includes software developed at
+
+https://github.com/goharbor/harbor
+Licensed under the Apache License, Version 2.0
+
+https://github.com/distribution/distribution
+Licensed under the Apache License, Version 2.0
+
+https://gitlab.com/gitlab-org/container-registry
+Licensed under the Apache License, Version 2.0
+
+This distribution contains portions adapted from Docker, Inc. under the
+Apache License, Version 2.0.
+
+Original Docker NOTICE:
+
+Docker
+Copyright 2012-2017 Docker, Inc.
+
+This product includes software developed at Docker, Inc. (https://www.docker.com).
+
+This product contains software (https://github.com/creack/pty) developed
+by Keith Rarick, licensed under the MIT License.
+
+The following is courtesy of our legal counsel:
+
+
+Use and transfer of Docker may be subject to certain restrictions by the
+United States and other governments.
+It is your responsibility to ensure that your use and/or transfer does not
+violate applicable laws.
+
+For more information, please see https://www.bis.doc.gov
+
+See also https://www.apache.org/dev/crypto.html and/or seek legal counsel.
+
+This distribution contains portions adapted from Drone.IO, Inc.
+The affected source files retain their original PolyForm License headers.
+
+Original Drone NOTICE:
+
+Drone
+Copyright 2019 Drone.IO, Inc
+
+This product includes software developed at Drone.IO, Inc.
+(http://drone.io/).
+
+The complete third-party attribution notices are provided in
+THIRD_PARTY_NOTICES.md.

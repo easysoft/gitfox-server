@@ -12,10 +12,9 @@ import (
 func TestBuildMavenClientSetupTabs(t *testing.T) {
 	const (
 		repositoryURL = "https://gitfox.example.com/maven/space1/maven-releases/"
-		hostname      = "gitfox.example.com"
 		serverID      = "maven-space1-maven-releases"
 	)
-	setup := buildMavenClientSetup(repositoryURL, hostname, serverID)
+	setup := buildMavenClientSetup(repositoryURL, serverID)
 
 	if setup.RepositoryURL != repositoryURL {
 		t.Fatalf("repository URL = %q", setup.RepositoryURL)

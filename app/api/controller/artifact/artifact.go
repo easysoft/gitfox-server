@@ -6,8 +6,7 @@
 package artifact
 
 import (
-	"strconv"
-
+	"github.com/easysoft/gitfox-community/app/api/utils/req"
 	"github.com/easysoft/gitfox-community/app/api/utils/resp"
 	artifactModel "github.com/easysoft/gitfox-community/app/model/artifact"
 	model "github.com/easysoft/gitfox-community/app/model/artifact"
@@ -70,9 +69,10 @@ func (c *Controller) CreateArtifact(ctx *gin.Context) {
 
 // GetMavenClientSetup returns copyable Maven client configuration for a hosted repository.
 func (c *Controller) GetMavenClientSetup(ctx *gin.Context) {
-	viewID, err := strconv.ParseInt(ctx.Param("viewID"), 10, 64)
-	if err != nil || viewID <= 0 {
-		resp.BadRequest(ctx, errors.New("invalid view ID"))
+	viewID, err := req.PathParamAsPositiveInt64(ctx, "viewID")
+	if err != nil {
+		err = errors.WithI18nKey(err, i18n.ArtifactPathParamError)
+		resp.BadRequest(ctx, err)
 		return
 	}
 	data, err := c.artSvc.GetMavenClientSetup(ctx.Request.Context(), viewID)
@@ -80,7 +80,7 @@ func (c *Controller) GetMavenClientSetup(ctx *gin.Context) {
 		resp.Error(ctx, err)
 		return
 	}
-	resp.OK(ctx, i18n.ArtifactCreateViewSuccess, data)
+	resp.OK(ctx, i18n.ArtifactQuerySuccess, data)
 }
 
 // @Summary 移动并/或重命名制品实体

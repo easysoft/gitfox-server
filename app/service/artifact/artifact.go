@@ -182,10 +182,19 @@ func (s *Service) CreateLib(ctx context.Context, req *model.CreateArtifactLibReq
 func (s *Service) GetMavenClientSetup(ctx context.Context, viewID int64) (*model.MavenClientSetup, error) {
 	view, err := s.artStore.Views().GetByID(ctx, viewID)
 	if err != nil {
-		return nil, pkgErrors.WithI18nKey(err, i18n.ArtifactLibNotFound)
+		if pkgErrors.Is(err, pkgErrors.ErrResourceNotFound) {
+			return nil, pkgErrors.WithI18nKey(err, i18n.ArtifactLibNotFound)
+		}
+		return nil, pkgErrors.WithI18nKey(err, i18n.ArtifactLibQueryError)
 	}
 	if view.Format != model.ArtifactMavenFormat || view.Mode != model.ArtifactModeHosted {
-		return nil, pkgErrors.WithHttpStatus(errors.New("Maven client setup requires a hosted Maven repository"), 400)
+		return nil, pkgErrors.WithHttpStatus(
+			pkgErrors.WithI18nKey(
+				errors.New("Maven client setup requires a hosted Maven repository"),
+				i18n.ArtifactMavenRepositoryModeUnsupported,
+			),
+			400,
+		)
 	}
 
 	domainID := "global"
@@ -200,10 +209,10 @@ func (s *Service) GetMavenClientSetup(ctx context.Context, viewID int64) (*model
 	repositoryURL := base.JoinPath("maven", domainID, view.Code).String() + "/"
 	serverID := fmt.Sprintf("maven-%s-%s", domainID, view.Code)
 
-	return buildMavenClientSetup(repositoryURL, base.Hostname(), serverID), nil
+	return buildMavenClientSetup(repositoryURL, serverID), nil
 }
 
-func buildMavenClientSetup(repositoryURL, hostname, serverID string) *model.MavenClientSetup {
+func buildMavenClientSetup(repositoryURL, serverID string) *model.MavenClientSetup {
 	settings := fmt.Sprintf(`<servers>
   <server>
     <id>%s</id>
