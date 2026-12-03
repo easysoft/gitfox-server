@@ -22,6 +22,7 @@ type SearchOption interface {
 // Interface 是 artifact store 的主入口，聚合各类子仓储与跨表查询。
 // Interface is the main artifact store interface.
 type Interface interface {
+	WithTx(ctx context.Context, fn func(Interface) error) error
 	Groups() GroupInterface
 	Views() ViewInterface
 	Packages() PackageInterface
