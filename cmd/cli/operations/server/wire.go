@@ -63,6 +63,7 @@ func NewApp(mode string) (*App, func(), error) {
 		provider.CommunityArtifactFormatWireSet,
 		provider.ArtifactWireSet,
 		provider.ArtifactBatchDownloadWireSet,
+		provider.CommunityMavenWireSet,
 		wire.Struct(new(App), "*")),
 	)
 }

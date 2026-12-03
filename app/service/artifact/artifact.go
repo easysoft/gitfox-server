@@ -178,6 +178,87 @@ func (s *Service) CreateLib(ctx context.Context, req *model.CreateArtifactLibReq
 	return view, nil
 }
 
+// GetMavenClientSetup returns authoritative Maven connection instructions for a hosted view.
+func (s *Service) GetMavenClientSetup(ctx context.Context, viewID int64) (*model.MavenClientSetup, error) {
+	view, err := s.artStore.Views().GetByID(ctx, viewID)
+	if err != nil {
+		return nil, pkgErrors.WithI18nKey(err, i18n.ArtifactLibNotFound)
+	}
+	if view.Format != model.ArtifactMavenFormat || view.Mode != model.ArtifactModeHosted {
+		return nil, pkgErrors.WithHttpStatus(errors.New("Maven client setup requires a hosted Maven repository"), 400)
+	}
+
+	domainID := "global"
+	if view.RepoID > 0 {
+		domainID = fmt.Sprintf("repo%d", view.RepoID)
+	} else if view.SpaceID > 0 {
+		domainID = fmt.Sprintf("space%d", view.SpaceID)
+	}
+
+	base := s.urlProvider.GenerateRegistryURL()
+	base.Path, base.RawPath, base.RawQuery, base.Fragment = "", "", "", ""
+	repositoryURL := base.JoinPath("maven", domainID, view.Code).String() + "/"
+	serverID := fmt.Sprintf("maven-%s-%s", domainID, view.Code)
+
+	return buildMavenClientSetup(repositoryURL, base.Hostname(), serverID), nil
+}
+
+func buildMavenClientSetup(repositoryURL, hostname, serverID string) *model.MavenClientSetup {
+	settings := fmt.Sprintf(`<servers>
+  <server>
+    <id>%s</id>
+    <username>GITFOX_USERNAME</username>
+    <password>GITFOX_PASSWORD</password>
+  </server>
+</servers>`, serverID)
+	distribution := fmt.Sprintf(`<distributionManagement>
+  <repository>
+    <id>%s</id>
+    <url>%s</url>
+  </repository>
+  <snapshotRepository>
+    <id>%s</id>
+    <url>%s</url>
+  </snapshotRepository>
+</distributionManagement>`, serverID, repositoryURL, serverID, repositoryURL)
+	pull := fmt.Sprintf(`<repositories>
+  <repository>
+    <id>%s</id>
+    <url>%s</url>
+    <releases><enabled>true</enabled></releases>
+    <snapshots><enabled>true</enabled></snapshots>
+  </repository>
+</repositories>`, serverID, repositoryURL)
+	return &model.MavenClientSetup{
+		RepositoryURL:          repositoryURL,
+		ServerID:               serverID,
+		SettingsXML:            settings,
+		DistributionManagement: distribution,
+		DeployCommand:          "mvn clean deploy -DskipTests",
+		PullConfiguration:      pull,
+		Tabs: []model.MavenClientSetupTab{
+			{
+				Key:   "maven",
+				Label: "Maven",
+				Pull: model.MavenClientSetupAction{
+					Description:            "Add the GitFox repository to pom.xml.",
+					Configuration:          pull,
+					Credentials:            settings,
+					CredentialInstructions: "Store the server entry in ~/.m2/settings.xml.",
+					Command:                "mvn dependency:resolve",
+				},
+				Push: model.MavenClientSetupAction{
+					Description:            "Publish artifacts to the GitFox repository.",
+					Configuration:          distribution,
+					Credentials:            settings,
+					CredentialInstructions: "Store the server entry in ~/.m2/settings.xml.",
+					Command:                "mvn clean deploy -DskipTests",
+				},
+			},
+		},
+	}
+}
+
 // CreateGroup 创建分组
 func (s *Service) CreateGroup(ctx context.Context, artifactID int64, names []string, format model.ArtifactFormat) (*model.ArtifactGroupEndpoint, error) {
 	var result *model.ArtifactGroupEndpoint

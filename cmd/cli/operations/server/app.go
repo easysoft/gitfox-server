@@ -67,6 +67,7 @@ type App struct {
 	TokenStore       tokenStore.Interface
 	ArtifactService  artifactSvc.Interface
 	ContainerHandler *ctnHandler.ContainerHandler
+	MavenHandler     ctnHandler.MavenHandler
 	GitService       gitPkg.Interface
 	SvnService       svnPkg.Interface
 }

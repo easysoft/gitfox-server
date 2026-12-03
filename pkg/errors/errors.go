@@ -182,8 +182,15 @@ func GetHttpStatus(err error) int {
 
 // GetI18nKey 返回国际化键
 func GetI18nKey(err error) i18n.I18nKey {
-	if customErr, ok := err.(customError); ok {
-		return customErr.i18nKey
+	for err != nil {
+		if customErr, ok := err.(customError); ok && customErr.i18nKey != "" {
+			return customErr.i18nKey
+		}
+		unwrapper, ok := err.(interface{ Unwrap() error })
+		if !ok {
+			break
+		}
+		err = unwrapper.Unwrap()
 	}
 
 	return defaultI18nKey

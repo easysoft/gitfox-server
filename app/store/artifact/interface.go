@@ -136,6 +136,7 @@ type MetaAssetInterface interface {
 	Update(ctx context.Context, metaAsset *model.ArtifactMetaAsset) error
 	GetById(ctx context.Context, metaAssetId int64) (*model.ArtifactMetaAsset, error)
 	GetByPath(ctx context.Context, path string, artifactID int64, format model.ArtifactFormat) (*model.ArtifactMetaAsset, error)
+	CountActiveByBlobID(ctx context.Context, blobID int64) (int64, error)
 }
 
 type BlobInterface interface {

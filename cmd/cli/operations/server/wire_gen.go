@@ -103,7 +103,6 @@ func NewApp(mode string) (*App, func(), error) {
 	publicAccessCache := authz.NewPublicAccessCache(duration)
 	tokenInterface := provider.NewTokenStoreProvider(db)
 	devopsConfig := provider.NewDevopsConfig(config)
-	webhookConfig := provider.NewWebhookConfig(config)
 	membershipAuthorizer := authz.NewMembershipAuthorizer(permissionCache, publicAccessCache, tokenInterface, devopsConfig)
 	pubSub := pubsub.ProvidePubSub()
 	streamer := sse.NewSSE(pubSub, mode)
@@ -307,6 +306,7 @@ func NewApp(mode string) (*App, func(), error) {
 	scanController := scan3.NewScanController(ruleSetService, ruleService, solutionService, scanTaskService, scanPlanService, scanTriggerService, scanConditionService, scanPlanConditionService, repoService, gitService, noopAIReview)
 	fitService := fit.NewService(tokenInterface, devopsConfig)
 	fitController := fit2.NewController(fitService, repoService, service)
+	webhookConfig := provider.NewWebhookConfig(config)
 	webhookService, err := provider.ProvideWebhookService(eventContext, webhookConfig, devopsConfig, gitService, readerFactory, eventsReaderFactory, webhookStore, store, repoService, pullrequestStore, userStore, executionService, urlProvider)
 	if err != nil {
 		cleanup2()
@@ -354,6 +354,7 @@ func NewApp(mode string) (*App, func(), error) {
 	poller := provider.ProvideExecutionPoller(runnerRunner, client, runnerStore, config)
 	containerController := provider.ProvideContainerController(artifactStore, artifactService, urlProvider, membershipAuthorizer)
 	containerHandler := provider.ProvideContainerHandler(containerController, artifactService, artifactStore, spaceStore)
+	mavenHandler := provider.ProvideMavenHandler()
 	app := &App{
 		SystemConfig:     config,
 		SystemLog:        systemLog,
@@ -383,6 +384,7 @@ func NewApp(mode string) (*App, func(), error) {
 		TokenStore:       tokenInterface,
 		ArtifactService:  artifactService,
 		ContainerHandler: containerHandler,
+		MavenHandler:     mavenHandler,
 		GitService:       gitService,
 		SvnService:       svnInterface,
 	}

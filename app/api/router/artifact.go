@@ -14,6 +14,7 @@ func registerArtifactRoutes(group *gin.RouterGroup, controller *Controller) {
 	{
 		// --- 制品库的相关操作 ---
 		artifact.POST("/views", controller.Artifact.CreateArtifact)
+		artifact.GET("/views/:viewID/client-setup/maven", controller.Artifact.GetMavenClientSetup)
 		artifact.POST("/groups", controller.Artifact.CreateGroup)
 		artifact.POST("/upload/:format", controller.Artifact.Upload)
 

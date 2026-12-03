@@ -51,7 +51,7 @@ func ValidateLibName(name string, format ArtifactFormat) (string, error) {
 }
 
 // ValidateLibMode 校验 Maven 制品库的仓库模式。
-// 非 Maven 制品库不保存 mode，保证该字段只表达 Maven hosted/proxy 语义。
+// 非 Maven 制品库不保存 mode，目前只有 Maven 的 hosted 。
 func ValidateLibMode(mode string, format ArtifactFormat) (string, error) {
 	mode = strings.ToLower(strings.TrimSpace(mode))
 	if format != ArtifactMavenFormat {
@@ -63,7 +63,7 @@ func ValidateLibMode(mode string, format ArtifactFormat) (string, error) {
 			i18n.ArtifactLibModeRequired,
 		)
 	}
-	if ArtifactMode(mode) != ArtifactModeHosted && ArtifactMode(mode) != ArtifactModeProxy {
+	if ArtifactMode(mode) != ArtifactModeHosted {
 		return "", errors.WithI18nKey(
 			fmt.Errorf("unsupported artifact mode for maven: %s", mode),
 			i18n.ArtifactLibModeInvalid,

@@ -134,7 +134,11 @@ Copyright 2009-2026 渠成极客软件（青岛）有限公司(Qucheng Geek Soft
 
 ### 第三方开源代码
 
-本项目部分代码派生自其他开源项目，相关文件**保留其原始版权与许可头**，具体如下：
+本项目部分代码派生自其他开源项目。派生文件保留原始版权与许可头，并标注
+GitFox 修改说明。分发源码、二进制包或容器镜像时，必须同时附带
+`LICENSES/Apache-2.0.txt`、`NOTICE` 和 `THIRD_PARTY_NOTICES.md`。
+
+完整的来源、版本、修改内容和原始 NOTICE 见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。
 
 | 来源 | 许可 | 主要位置 |
 | --- | --- | --- |

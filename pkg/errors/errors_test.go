@@ -8,6 +8,8 @@ import (
 	"errors"
 	"fmt"
 	"testing"
+
+	"github.com/easysoft/gitfox-community/pkg/i18n"
 )
 
 func TestErrorType_New(t *testing.T) {
@@ -185,6 +187,15 @@ func TestNewf(t *testing.T) {
 
 	if GetType(err) != NoType {
 		t.Errorf("GetType() = %v, want %v", GetType(err), NoType)
+	}
+}
+
+func TestGetI18nKeyThroughWrappedError(t *testing.T) {
+	base := WithI18nKey(BadRequest.New("base error"), i18n.ArtifactLibNotFound)
+	wrapped := fmt.Errorf("outer context: %w", base)
+
+	if got := GetI18nKey(wrapped); got != i18n.ArtifactLibNotFound {
+		t.Fatalf("GetI18nKey() = %q, want %q", got, i18n.ArtifactLibNotFound)
 	}
 }
 

@@ -22,7 +22,6 @@ func TestCreateArtifactViewReq_Validate(t *testing.T) {
 		{name: "file 保持原有规则并允许中文", req: CreateArtifactLibReq{Name: "测试.Test_name-01", Code: "file-repo", Format: "file"}, wantErr: false},
 		{name: "raw 允许英文字母数字和分隔符", req: CreateArtifactLibReq{Name: "a.b_c-D1", Code: "raw-repo", Format: "raw"}, wantErr: false},
 		{name: "maven hosted 模式", req: CreateArtifactLibReq{Name: "Maven_Repo-1.0", Code: "maven-repo", Format: "maven", Mode: "hosted"}, wantErr: false},
-		{name: "maven proxy 模式", req: CreateArtifactLibReq{Name: "Maven_Repo-1.0", Code: "maven-repo", Format: "maven", Mode: " Proxy "}, wantErr: false},
 		{name: "maven 模式必填", req: CreateArtifactLibReq{Name: "Maven_Repo-1.0", Code: "maven-repo", Format: "maven"}, wantErr: true, wantKey: i18n.ArtifactLibModeRequired},
 		{name: "maven 旧版本模式非法", req: CreateArtifactLibReq{Name: "Maven_Repo-1.0", Code: "maven-repo", Format: "maven", Mode: "release"}, wantErr: true, wantKey: i18n.ArtifactLibModeInvalid},
 		{name: "非 maven 忽略 mode", req: CreateArtifactLibReq{Name: "file-repo", Code: "file-repo", Format: "file", Mode: "hosted"}, wantErr: false},
@@ -59,13 +58,13 @@ func TestCreateArtifactViewReq_ValidateModeNormalization(t *testing.T) {
 		Name:   "maven-repo",
 		Code:   "maven-repo",
 		Format: "maven",
-		Mode:   " Proxy ",
+		Mode:   " Hosted ",
 	}
 	if err := mavenReq.Validate(); err != nil {
 		t.Fatalf("unexpected maven validation error: %v", err)
 	}
-	if mavenReq.Mode != string(ArtifactModeProxy) {
-		t.Fatalf("expected normalized maven mode %q, got %q", ArtifactModeProxy, mavenReq.Mode)
+	if mavenReq.Mode != string(ArtifactModeHosted) {
+		t.Fatalf("expected normalized maven mode %q, got %q", ArtifactModeHosted, mavenReq.Mode)
 	}
 
 	fileReq := CreateArtifactLibReq{
