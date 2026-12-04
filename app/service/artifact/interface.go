@@ -31,9 +31,6 @@ type Interface interface {
 	// CreateLib 创建制品库视图，支持全局/空间/仓库三级作用域。
 	CreateLib(ctx context.Context, req *model.CreateArtifactLibReq) (*model.ArtifactView, error)
 
-	// GetMavenClientSetup returns authoritative client configuration for a hosted Maven view.
-	GetMavenClientSetup(ctx context.Context, viewID int64) (*model.MavenClientSetup, error)
-
 	// ResolveLib 按请求中的 artifactID 或默认视图规则解析实际视图。
 	// 规则：
 	//  1. artifactID > 0：优先按 ID 精确取库

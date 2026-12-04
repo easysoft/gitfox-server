@@ -6,7 +6,6 @@
 package artifact
 
 import (
-	"github.com/easysoft/gitfox-community/app/api/utils/req"
 	"github.com/easysoft/gitfox-community/app/api/utils/resp"
 	artifactModel "github.com/easysoft/gitfox-community/app/model/artifact"
 	model "github.com/easysoft/gitfox-community/app/model/artifact"
@@ -44,7 +43,7 @@ func (c *Controller) Service() artifactSvc.Interface {
 // @Success 200 {object} resp.ObjectResponse "成功"
 // @Failure 400 {object} resp.ObjectResponse "参数错误"
 // @Failure 500 {object} resp.ObjectResponse "服务器错误"
-// @Router /artifacts [post]
+// @Router /artifacts/libs [post]
 func (c *Controller) CreateArtifact(ctx *gin.Context) {
 	var reqBody model.CreateArtifactLibReq
 	if err := ctx.ShouldBindBodyWithJSON(&reqBody); err != nil {
@@ -65,22 +64,6 @@ func (c *Controller) CreateArtifact(ctx *gin.Context) {
 		return
 	}
 	resp.OK(ctx, i18n.ArtifactCreateViewSuccess, lib)
-}
-
-// GetMavenClientSetup returns copyable Maven client configuration for a hosted repository.
-func (c *Controller) GetMavenClientSetup(ctx *gin.Context) {
-	viewID, err := req.PathParamAsPositiveInt64(ctx, "viewID")
-	if err != nil {
-		err = errors.WithI18nKey(err, i18n.ArtifactPathParamError)
-		resp.BadRequest(ctx, err)
-		return
-	}
-	data, err := c.artSvc.GetMavenClientSetup(ctx.Request.Context(), viewID)
-	if err != nil {
-		resp.Error(ctx, err)
-		return
-	}
-	resp.OK(ctx, i18n.ArtifactQuerySuccess, data)
 }
 
 // @Summary 移动并/或重命名制品实体

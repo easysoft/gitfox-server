@@ -149,35 +149,6 @@ type ArtifactView struct {
 	Deleted     int8             `json:"-"`
 }
 
-// MavenClientSetup contains copyable Maven client configuration.
-type MavenClientSetup struct {
-	RepositoryURL          string                `json:"repositoryURL"`
-	ServerID               string                `json:"serverID"`
-	SettingsXML            string                `json:"settingsXML"`
-	DistributionManagement string                `json:"distributionManagement"`
-	DeployCommand          string                `json:"deployCommand"`
-	PullConfiguration      string                `json:"pullConfiguration"`
-	Tabs                   []MavenClientSetupTab `json:"tabs"`
-}
-
-// MavenClientSetupTab groups copyable client configuration by build tool.
-type MavenClientSetupTab struct {
-	Key   string                 `json:"key"`
-	Label string                 `json:"label"`
-	Pull  MavenClientSetupAction `json:"pull"`
-	Push  MavenClientSetupAction `json:"push"`
-}
-
-// MavenClientSetupAction contains the configuration and command for one
-// operation within a client setup tab.
-type MavenClientSetupAction struct {
-	Description            string `json:"description"`
-	Configuration          string `json:"configuration,omitempty"`
-	Credentials            string `json:"credentials,omitempty"`
-	CredentialInstructions string `json:"credentialInstructions,omitempty"`
-	Command                string `json:"command,omitempty"`
-}
-
 type ArtifactViewType string
 
 const (
