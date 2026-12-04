@@ -17,6 +17,7 @@ type ErrorType uint
 type customError struct {
 	errorType     ErrorType
 	i18nKey       i18n.I18nKey
+	i18nArgs      []interface{}
 	httpStatus    int
 	originalError error
 	context       errorContext
@@ -135,6 +136,8 @@ func WithMessage(err error, msg string) error {
 // WithI18nKey 添加国际化键
 func WithI18nKey(err error, i18nKey i18n.I18nKey) error {
 	if customErr, ok := err.(customError); ok {
+		// 换 key 后旧的格式化参数不再适用，必须丢弃，避免旧参数被套用到新文案。
+		// 如需同时设置参数请使用 WithI18nKeyArgs。
 		return customError{
 			errorType:     customErr.errorType,
 			i18nKey:       i18nKey,
@@ -152,6 +155,24 @@ func WithI18nKey(err error, i18nKey i18n.I18nKey) error {
 	return customError{errorType: NoType, i18nKey: i18nKey, originalError: err}
 }
 
+// WithI18nKeyArgs 添加国际化键及格式化参数，参数会在响应渲染时用于填充翻译文案中的占位符
+func WithI18nKeyArgs(err error, i18nKey i18n.I18nKey, args ...interface{}) error {
+	err = WithI18nKey(err, i18nKey)
+	if customErr, ok := err.(customError); ok {
+		customErr.i18nArgs = args
+		return customErr
+	}
+	return err
+}
+
+// GetI18nArgs 返回国际化格式化参数
+func GetI18nArgs(err error) []interface{} {
+	if customErr, ok := err.(customError); ok {
+		return customErr.i18nArgs
+	}
+	return nil
+}
+
 // WithHttpStatus 添加HTTP状态码
 func WithHttpStatus(err error, httpStatus int) error {
 	if err == nil {
@@ -162,6 +183,7 @@ func WithHttpStatus(err error, httpStatus int) error {
 		return customError{
 			errorType:     customErr.errorType,
 			i18nKey:       customErr.i18nKey,
+			i18nArgs:      customErr.i18nArgs,
 			httpStatus:    httpStatus,
 			originalError: customErr.originalError,
 			context:       customErr.context,

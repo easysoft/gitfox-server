@@ -527,6 +527,10 @@ func GetReqQueryParamIDAndPath(ctx *gin.Context) (uint, string, error) {
 		return 0, "", err
 	}
 
+	if err := param.Check(); err != nil {
+		return 0, "", err
+	}
+
 	return repoID, param.Target + "..." + param.Source, nil
 }
 

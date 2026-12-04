@@ -180,6 +180,12 @@ func (c *Controller) Get(ctx *gin.Context) {
 		return
 	}
 
+	// 校验提交 SHA 参数
+	if err = params.Validate(); err != nil {
+		resp.BadRequest(ctx, err)
+		return
+	}
+
 	// 解析 path id
 	repoID, err := req.PathParamAsPositiveUint(ctx, "id")
 	if err != nil {
@@ -286,6 +292,12 @@ func (c *Controller) GetDiff(ctx *gin.Context) {
 	// 解析请求体
 	if err = ctx.ShouldBindJSON(&reqBody); err != nil {
 		err = errors.WithI18nKey(err, i18n.CommitBodyParamError)
+		resp.BadRequest(ctx, err)
+		return
+	}
+
+	// 校验提交 SHA 参数
+	if err = reqBody.Validate(); err != nil {
 		resp.BadRequest(ctx, err)
 		return
 	}

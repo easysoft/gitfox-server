@@ -5,9 +5,11 @@
 package repo
 
 import (
+	neturl "net/url"
 	"strings"
 
 	"github.com/easysoft/gitfox-community/pkg/errors"
+	"github.com/easysoft/gitfox-community/pkg/git/check"
 	"github.com/easysoft/gitfox-community/pkg/git/enum"
 	"github.com/easysoft/gitfox-community/pkg/i18n"
 	"github.com/easysoft/gitfox-community/pkg/utils/datetime"
@@ -186,10 +188,41 @@ type FileDiff struct {
 	StartLine int    `json:"start_line"`
 }
 
+const compareRefBranchPrefix = "refs/heads/"
+
 // BranchCompareRequest 分支对比请求体
 type BranchCompareRequest struct {
 	Source string `json:"source" binding:"required"` // 源分支
 	Target string `json:"target" binding:"required"` // 目标分支
+}
+
+// Check 校验源分支和目标分支参数，避免非法引用直接传给 git 命令。
+func (in *BranchCompareRequest) Check() error {
+	if err := checkCompareRef(in.Source); err != nil {
+		return errors.WithI18nKeyArgs(err, i18n.PullrequestSourceBranchInvalid, in.Source)
+	}
+	if err := checkCompareRef(in.Target); err != nil {
+		return errors.WithI18nKeyArgs(err, i18n.PullrequestTargetBranchInvalid, in.Target)
+	}
+	return nil
+}
+
+// checkCompareRef 校验用于分支对比的引用。
+// 允许传入短分支名（如 main）或完整引用（如 refs/heads/main）。
+func checkCompareRef(ref string) error {
+	// 与 service 层保持一致，分支名可能经过 URL 编码（如 mg%2Ftest01）。
+	if decoded, err := neturl.PathUnescape(ref); err == nil {
+		ref = decoded
+	}
+	ref = strings.TrimPrefix(ref, compareRefBranchPrefix)
+	if ref == "" {
+		return errors.New("branch name is empty")
+	}
+	// check.BranchName 基于 git check-ref-format 规则，额外拦截以 "-" 开头的参数，避免被 git 当作命令行选项。
+	if strings.HasPrefix(ref, "-") {
+		return errors.New("branch name cannot start with hyphen")
+	}
+	return check.BranchName(ref)
 }
 
 type Merge struct {
