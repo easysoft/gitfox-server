@@ -43,7 +43,7 @@ func (c *Controller) Service() artifactSvc.Interface {
 // @Success 200 {object} resp.ObjectResponse "成功"
 // @Failure 400 {object} resp.ObjectResponse "参数错误"
 // @Failure 500 {object} resp.ObjectResponse "服务器错误"
-// @Router /artifacts [post]
+// @Router /artifacts/libs [post]
 func (c *Controller) CreateArtifact(ctx *gin.Context) {
 	var reqBody model.CreateArtifactLibReq
 	if err := ctx.ShouldBindBodyWithJSON(&reqBody); err != nil {

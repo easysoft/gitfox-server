@@ -115,7 +115,7 @@ func RunWithApp(ctx context.Context, app *App, cleanup func(), mode string, enab
 	addr := fmt.Sprintf("%s:%d", app.SystemConfig.Server.Host, app.SystemConfig.Server.Port)
 	srv := &http.Server{
 		Addr:    addr,
-		Handler: router.NewRouter(mode, app.APILog.SugaredMateLogger, app.Controller, app.ContainerHandler, app.SystemConfig),
+		Handler: router.NewRouter(mode, app.APILog.SugaredMateLogger, app.Controller, app.ContainerHandler, app.MavenHandler, app.SystemConfig),
 	}
 
 	// 创建错误通道用于捕获服务器启动错误

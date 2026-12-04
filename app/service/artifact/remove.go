@@ -136,9 +136,20 @@ func (s *Service) softRemoveAsset(ctx context.Context, asset *model.ArtifactAsse
 		return err
 	}
 	if asset.BlobID != 0 {
-		// 查询是否还有其他 active asset 引用该 blob（当前 asset 已被软删，不会被查到）
-		refs, _ := s.artStore.Assets().Search(ctx, artifactStore.BlobAssetsOption{BlobID: asset.BlobID}, artifactStore.AssetExcludeDeletedOption{})
-		if len(refs) == 0 {
+		// asset 与 metadata 共用 blob 去重表，需同时检查引用。
+		refs, err := s.artStore.Assets().Search(
+			ctx,
+			artifactStore.BlobAssetsOption{BlobID: asset.BlobID},
+			artifactStore.AssetExcludeDeletedOption{},
+		)
+		if err != nil {
+			return err
+		}
+		metaRefs, err := s.artStore.MetaAssets().CountActiveByBlobID(ctx, asset.BlobID)
+		if err != nil {
+			return err
+		}
+		if len(refs) == 0 && metaRefs == 0 {
 			if err := s.artStore.Blobs().SoftDeleteById(ctx, asset.BlobID, operator); err != nil {
 				return err
 			}

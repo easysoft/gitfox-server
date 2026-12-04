@@ -26,6 +26,7 @@ func (c *libs) Create(ctx context.Context, newObj *model.CreateArtifactView) (*m
 	view.Name = newObj.Name
 	view.Code = newObj.Code
 	view.Format = string(newObj.Format)
+	view.Mode = string(newObj.Mode)
 	view.Description = newObj.Description
 	view.EditedBy = newObj.EditedBy
 	view.CreatedBy = newObj.CreatedBy

@@ -63,7 +63,20 @@ const (
 	ArtifactNpmFormat       ArtifactFormat = "npm"
 )
 
-var AllArtifactFormatList = []ArtifactFormat{ArtifactFileFormat, ArtifactRawFormat, ArtifactMavenFormat, ArtifactContainerFormat, ArtifactHelmFormat}
+// ArtifactMode 表示 Maven 制品库的仓库模式。
+type ArtifactMode string
+
+const (
+	ArtifactModeHosted ArtifactMode = "hosted"
+)
+
+var AllArtifactFormatList = []ArtifactFormat{
+	ArtifactFileFormat,
+	ArtifactRawFormat,
+	ArtifactMavenFormat,
+	ArtifactContainerFormat,
+	ArtifactHelmFormat,
+}
 
 type AssetRank string
 
@@ -126,6 +139,7 @@ type ArtifactView struct {
 	SpaceID     int64            `json:"spaceID"`
 	RepoID      int64            `json:"repoID"`
 	Format      ArtifactFormat   `json:"format"`
+	Mode        ArtifactMode     `json:"mode"`
 	Type        ArtifactViewType `json:"type"`
 	Default     bool             `json:"isDefault"`
 	CreatedBy   string           `json:"createdBy"`
@@ -151,6 +165,7 @@ type CreateArtifactView struct {
 	RepoID      int64            `json:"repoID"`
 	Type        ArtifactViewType `json:"type"`
 	Format      ArtifactFormat   `json:"format"`
+	Mode        ArtifactMode     `json:"mode"`
 	EditedBy    string           `json:"editedBy"`
 	CreatedBy   string           `json:"createdBy"`
 }

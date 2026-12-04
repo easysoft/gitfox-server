@@ -191,6 +191,15 @@ func TestNewf(t *testing.T) {
 	}
 }
 
+func TestGetI18nKeyThroughWrappedError(t *testing.T) {
+	base := WithI18nKey(BadRequest.New("base error"), i18n.ArtifactLibNotFound)
+	wrapped := fmt.Errorf("outer context: %w", base)
+
+	if got := GetI18nKey(wrapped); got != i18n.ArtifactLibNotFound {
+		t.Fatalf("GetI18nKey() = %q, want %q", got, i18n.ArtifactLibNotFound)
+	}
+}
+
 func TestWrap(t *testing.T) {
 	originalErr := errors.New("original error")
 

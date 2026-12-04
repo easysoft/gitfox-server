@@ -12463,6 +12463,9 @@ const docTemplate = `{
                 "format": {
                     "type": "string"
                 },
+                "mode": {
+                    "type": "string"
+                },
                 "name": {
                     "type": "string"
                 },

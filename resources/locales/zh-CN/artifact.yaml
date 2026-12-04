@@ -29,6 +29,35 @@ artifact:
   body_param_error: "Body 参数解析失败."
   query_param_error: "Query 参数解析失败."
 
+  # ---- 制品协议通用错误 ----
+  protocol_repository_not_found: "指定的制品仓库不存在."
+  protocol_repository_format_mismatch: "指定的制品库格式与当前协议不匹配."
+  protocol_repository_mode_unsupported: "当前制品仓库模式不受支持."
+  protocol_package_not_found: "指定的制品包不存在."
+  protocol_version_not_found: "指定的制品版本不存在."
+  protocol_asset_not_found: "指定的制品文件不存在."
+  protocol_coordinate_invalid: "制品坐标不合法."
+  protocol_authentication_required: "请先完成制品仓库认证."
+  protocol_operation_denied: "当前账号无权执行该制品操作."
+
+  # ---- Maven 协议错误 ----
+  maven_repository_not_found: "指定的 Maven 制品库不存在."
+  maven_repository_format_mismatch: "指定的制品库不是 Maven 格式."
+  maven_package_not_found: "指定的 Maven 制品包不存在."
+  maven_version_not_found: "指定的 Maven 制品版本不存在."
+  maven_asset_not_found: "指定的 Maven 制品文件不存在."
+  maven_coordinate_invalid: "Maven 制品坐标不合法."
+  maven_asset_conflict: "同一路径已存在内容不同的 Maven 制品文件."
+  maven_authentication_required: "请先完成 Maven 仓库认证."
+  maven_operation_denied: "当前账号无权执行该 Maven 制品操作."
+  maven_repository_mode_unsupported: "当前仅支持 Hosted Maven 制品库."
+  maven_checksum_format_invalid: "Maven 校验文件格式不合法."
+  maven_checksum_mismatch: "Maven 校验值与制品内容不一致."
+  maven_checksum_base_missing: "Maven 校验文件对应的基础制品不存在."
+  maven_path_invalid: "Maven 制品路径不合法."
+  maven_operation_unsupported: "不支持该 Maven 操作."
+  maven_metadata_invalid: "Maven metadata XML 格式不合法."
+
   # ---- Service 层错误 ----
   # View（视图）
   default_view_name: "默认制品库"
@@ -38,12 +67,15 @@ artifact:
   lib_query_error: "查询制品视图失败."
   lib_scope_mismatch: "指定的制品视图与请求中的空间或仓库不匹配."
   lib_create_error: "创建制品视图失败."
-  lib_format_required: "请选择制品格式（format），可选值：file, raw, container." # file, raw, maven, container, helm, pypi, npm.
-  lib_format_invalid: "不支持的制品格式，仅支持: file, raw, container." # file, raw, maven, container, helm, pypi, npm.
+  lib_format_required: "请选择制品格式（format），可选值：file, raw, maven, container."
+  lib_format_invalid: "不支持的制品格式，仅支持: file, raw, maven, container."
+  lib_format_not_allowed: "当前版本不支持该制品格式."
+  lib_mode_required: "Maven 仓库模式不能为空，当前仅支持 hosted."
+  lib_mode_invalid: "不支持的 Maven 仓库模式，当前仅支持 hosted."
   lib_name_required: "制品库名称不能为空."
   lib_name_too_long: "制品库名称过长，最多 128 个字符."
-  lib_name_invalid_chars: "制品库名称不得包含空白字符或 / \" 等特殊字符."
-  lib_name_non_ascii_not_allowed: "版本化制品库名称仅允许英文字母、数字、中划线、下划线和英文句号，不允许中文等字符." # container/raw/helm/pypi/npm/maven
+  lib_name_invalid_chars: "制品库名称仅支持英文、数字、下划线（_）、中横线（-）、英文句号（.）."
+  lib_name_non_ascii_not_allowed: "制品库名称仅支持英文、数字、下划线（_）、中横线（-）、英文句号（.）."
 
   # Parse & Upload
   space_id_required: "当 repoID 存在时，spaceID 是必填的."

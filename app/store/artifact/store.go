@@ -50,6 +50,13 @@ func NewStore(db *gorm.DB) *Store {
 	}
 }
 
+// WithTx 在同一个数据库事务中执行回调，并为回调提供事务绑定后的 Store。
+func (s *Store) WithTx(ctx context.Context, fn func(Interface) error) error {
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		return fn(NewStore(tx))
+	})
+}
+
 func (s *Store) Groups() GroupInterface         { return s.groups }
 func (s *Store) Views() ViewInterface           { return s.views }
 func (s *Store) Packages() PackageInterface     { return s.packages }
