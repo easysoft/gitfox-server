@@ -61,14 +61,7 @@ func (errorType ErrorType) Wrap(err error, msg string) error {
 }
 
 // Wrapf 创建新的包装错误，格式化消息。
-//
-// 注意：本函数用于给错误显式改换 ErrorType，属于"换类型即换语义"的入口，
-// 不会从 err（即使它已是 customError）继承 i18nKey、i18nArgs、httpStatus、context。
-// 因为 i18nKey 决定用户可见文案，保留旧 key 会让响应渲染出旧语义的文案并压过本次的 msg，
-// 出现"类型是参数错误、文案是资源不存在"这类不一致。
-// 用户可见文案需由调用方在边界处通过 WithI18nKey/WithI18nKeyArgs 重新设置。
-// 与 WithMessage、WithMessagef、AddErrorContext、包级 Wrapf 等经 copyCustom 保留元信息的
-// 普通包装不同，此处不要改用 copyCustom。
+// 本函数用于给错误显式改换 ErrorType，属于"换类型即换语义"的入口，此处不要改用 copyCustom。
 func (errorType ErrorType) Wrapf(err error, msg string, args ...interface{}) error {
 	if err == nil {
 		return nil
