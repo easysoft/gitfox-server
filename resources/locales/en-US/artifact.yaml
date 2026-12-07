@@ -29,6 +29,35 @@ artifact:
   body_param_error: "Body param parsing failed."
   query_param_error: "Query param parsing failed."
 
+  # ---- Common artifact protocol errors ----
+  protocol_repository_not_found: "The specified artifact repository does not exist."
+  protocol_repository_format_mismatch: "The artifact repository format does not match the current protocol."
+  protocol_repository_mode_unsupported: "The artifact repository mode is not supported."
+  protocol_package_not_found: "The specified artifact package does not exist."
+  protocol_version_not_found: "The specified artifact version does not exist."
+  protocol_asset_not_found: "The specified artifact file does not exist."
+  protocol_coordinate_invalid: "The artifact coordinate is invalid."
+  protocol_authentication_required: "Artifact repository authentication is required."
+  protocol_operation_denied: "The current account is not allowed to perform this artifact operation."
+
+  # ---- Maven protocol errors ----
+  maven_repository_not_found: "The specified Maven repository does not exist."
+  maven_repository_format_mismatch: "The specified repository is not a Maven repository."
+  maven_package_not_found: "The specified Maven package does not exist."
+  maven_version_not_found: "The specified Maven version does not exist."
+  maven_asset_not_found: "The specified Maven artifact file does not exist."
+  maven_coordinate_invalid: "The Maven artifact coordinate is invalid."
+  maven_asset_conflict: "A Maven artifact file with different content already exists at the same path."
+  maven_authentication_required: "Maven repository authentication is required."
+  maven_operation_denied: "The current account is not allowed to perform this Maven artifact operation."
+  maven_repository_mode_unsupported: "Only hosted Maven repositories are currently supported."
+  maven_checksum_format_invalid: "The Maven checksum file format is invalid."
+  maven_checksum_mismatch: "The Maven checksum does not match the artifact content."
+  maven_checksum_base_missing: "The base artifact for the Maven checksum file does not exist."
+  maven_path_invalid: "The Maven artifact path is invalid."
+  maven_operation_unsupported: "This Maven operation is not supported."
+  maven_metadata_invalid: "The Maven metadata XML is invalid."
+
   # ---- Service layer errors ----
   # View
   default_view_name: "Default"
@@ -38,12 +67,15 @@ artifact:
   lib_query_error: "Failed to query artifact view."
   lib_scope_mismatch: "The specified artifact view does not match the requested space or repository."
   lib_create_error: "Failed to create artifact view."
-  lib_format_required: "Artifact format is required. Allowed values: file, raw, container." # file, raw, maven, container, helm, pypi, npm.
-  lib_format_invalid: "Unsupported artifact format. Supported: file, raw, container." # file, raw, maven, container, helm, pypi, npm.
+  lib_format_required: "Artifact format is required. Allowed values: file, raw, maven, container."
+  lib_format_invalid: "Unsupported artifact format. Supported: file, raw, maven, container."
+  lib_format_not_allowed: "The selected artifact format is not available in the current edition."
+  lib_mode_required: "Maven repository mode is required. Only hosted is currently supported."
+  lib_mode_invalid: "Unsupported Maven repository mode. Only hosted is currently supported."
   lib_name_required: "Artifact view name is required."
   lib_name_too_long: "Artifact view name is too long (max 128 chars)."
-  lib_name_invalid_chars: "Artifact view name must not contain whitespace or any of / \"."
-  lib_name_non_ascii_not_allowed: "Artifact view name may only contain letters, digits, dashes, underscores Chinese characters and other characters are not allowed.." # container/raw/helm/pypi/npm/maven
+  lib_name_invalid_chars: "Artifact repository name may only contain letters, digits, underscores (_), hyphens (-), and periods (.)."
+  lib_name_non_ascii_not_allowed: "Artifact repository name may only contain letters, digits, underscores (_), hyphens (-), and periods (.)."
 
   # Parse & Upload
   space_id_required: "spaceID is required when repoID is provided."

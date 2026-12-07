@@ -13,7 +13,7 @@ func registerArtifactRoutes(group *gin.RouterGroup, controller *Controller) {
 	artifact := group.Group("/artifacts")
 	{
 		// --- 制品库的相关操作 ---
-		artifact.POST("/views", controller.Artifact.CreateArtifact)
+		artifact.POST("/libs", controller.Artifact.CreateArtifact)
 		artifact.POST("/groups", controller.Artifact.CreateGroup)
 		artifact.POST("/upload/:format", controller.Artifact.Upload)
 

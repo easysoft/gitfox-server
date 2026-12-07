@@ -603,6 +603,8 @@ definitions:
         type: string
       format:
         type: string
+      mode:
+        type: string
       name:
         type: string
       repoID:

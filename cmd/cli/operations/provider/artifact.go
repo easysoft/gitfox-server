@@ -37,6 +37,19 @@ var ArtifactBatchDownloadWireSet = wire.NewSet(
 	artifactSvc.NewNoopBatchDownloader,
 )
 
+// CommunityArtifactFormatWireSet binds the community-edition artifact format
+// policy. The paid edition replaces this with its own policy.
+var CommunityArtifactFormatWireSet = wire.NewSet(
+	wire.Bind(new(artifactSvc.ArtifactFormatPolicy), new(*artifactSvc.CommunityArtifactFormatPolicy)),
+	artifactSvc.NewCommunityArtifactFormatPolicy,
+)
+
+// CommunityMavenWireSet 有意不提供 Maven Handler。
+// 当 Handler 为 nil 时，共享路由不会注册 Maven 协议路由。
+var CommunityMavenWireSet = wire.NewSet(
+	ProvideMavenHandler,
+)
+
 // ProvideArtifactConfig 从全局配置中提取制品库子配置。
 func ProvideArtifactConfig(cfg *config.Config) *config.ArtifactConfig {
 	cfg.Artifact.Sanitize()
@@ -68,4 +81,9 @@ func ProvideContainerHandler(
 	spStore spaceStore.Interface,
 ) *ctnHandler.ContainerHandler {
 	return ctnHandler.NewContainerHandler(ctrl, svc, artStore, spStore)
+}
+
+// ProvideMavenHandler 在 Community 版本中返回空 Maven Handler，不注册 Maven 路由。
+func ProvideMavenHandler() ctnHandler.MavenHandler {
+	return nil
 }
