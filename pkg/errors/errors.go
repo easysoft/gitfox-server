@@ -28,10 +28,10 @@ type errorContext struct {
 	Message string
 }
 
-// copyCustom 复制 customError 的全部元信息（errorType、i18nKey、i18nArgs、httpStatus、context），
+// customErrorWrap 复制 customError 的全部元信息（errorType、i18nKey、i18nArgs、httpStatus、context），
 // 并把底层错误替换为 newErr。
 // 所有包装函数统一经由它重建错误，避免在 WithI18nKey/WithI18nKeyArgs 之后再包一层时丢失 i18nKey、i18nArgs、httpStatus。
-func copyCustom(err customError, newErr error) customError {
+func customErrorWrap(err customError, newErr error) customError {
 	err.originalError = newErr
 	return err
 }
@@ -112,7 +112,7 @@ func Wrapf(err error, msg string, args ...interface{}) error {
 	}
 	wrappedError := errors.Wrapf(err, msg, args...)
 	if customErr, ok := err.(customError); ok {
-		return copyCustom(customErr, wrappedError)
+		return customErrorWrap(customErr, wrappedError)
 	}
 
 	return customError{errorType: NoType, originalError: wrappedError}
@@ -133,7 +133,7 @@ func WithMessage(err error, msg string) error {
 	}
 
 	if customErr, ok := err.(customError); ok {
-		return copyCustom(customErr, errors.WithMessage(customErr.originalError, msg))
+		return customErrorWrap(customErr, errors.WithMessage(customErr.originalError, msg))
 	}
 
 	return customError{errorType: NoType, originalError: errors.WithMessage(err, msg)}
@@ -144,7 +144,7 @@ func WithI18nKey(err error, i18nKey i18n.I18nKey) error {
 	if customErr, ok := err.(customError); ok {
 		// 换 key 后旧的格式化参数不再适用，必须丢弃，避免旧参数被套用到新文案。
 		// 如需同时设置参数请使用 WithI18nKeyArgs。
-		newErr := copyCustom(customErr, customErr.originalError)
+		newErr := customErrorWrap(customErr, customErr.originalError)
 		newErr.i18nKey = i18nKey
 		newErr.i18nArgs = nil
 		return newErr
@@ -183,7 +183,7 @@ func WithHttpStatus(err error, httpStatus int) error {
 	}
 
 	if customErr, ok := err.(customError); ok {
-		newErr := copyCustom(customErr, customErr.originalError)
+		newErr := customErrorWrap(customErr, customErr.originalError)
 		newErr.httpStatus = httpStatus
 		return newErr
 	}
@@ -216,7 +216,7 @@ func WithMessagef(err error, msg string, args ...interface{}) error {
 	}
 
 	if customErr, ok := err.(customError); ok {
-		return copyCustom(customErr, errors.WithMessagef(customErr.originalError, msg, args...))
+		return customErrorWrap(customErr, errors.WithMessagef(customErr.originalError, msg, args...))
 	}
 
 	return customError{errorType: NoType, originalError: errors.WithMessagef(err, msg, args...)}
@@ -229,7 +229,7 @@ func AddErrorContext(err error, field, message string) error {
 	}
 	context := errorContext{Field: field, Message: message}
 	if customErr, ok := err.(customError); ok {
-		newErr := copyCustom(customErr, customErr.originalError)
+		newErr := customErrorWrap(customErr, customErr.originalError)
 		newErr.context = context
 		return newErr
 	}
