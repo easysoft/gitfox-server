@@ -528,6 +528,38 @@ func TestWithI18nKeyArgs(t *testing.T) {
 	}
 }
 
+// 在 WithI18nKeyArgs 之后再包装一层时，i18nKey/i18nArgs/httpStatus 不应丢失
+func TestWrappersPreserveI18nMetadata(t *testing.T) {
+	base := WithHttpStatus(
+		WithI18nKeyArgs(New("git command failed"), i18n.CommitShaInvalid, "1"),
+		http.StatusBadGateway,
+	)
+
+	wrappers := []struct {
+		name string
+		err  error
+	}{
+		{"WithMessage", WithMessage(base, "context")},
+		{"WithMessagef", WithMessagef(base, "context %d", 1)},
+		{"AddErrorContext", AddErrorContext(base, "field", "message")},
+		{"Wrapf", Wrapf(base, "wrap %s", "context")},
+	}
+
+	for _, wrapper := range wrappers {
+		t.Run(wrapper.name, func(t *testing.T) {
+			if key := GetI18nKey(wrapper.err); key != i18n.CommitShaInvalid {
+				t.Fatalf("GetI18nKey() = %q, want %q", key, i18n.CommitShaInvalid)
+			}
+			if args := GetI18nArgs(wrapper.err); len(args) != 1 || args[0] != "1" {
+				t.Fatalf("GetI18nArgs() = %v, want [1]", args)
+			}
+			if status := GetHttpStatus(wrapper.err); status != http.StatusBadGateway {
+				t.Fatalf("GetHttpStatus() = %d, want %d", status, http.StatusBadGateway)
+			}
+		})
+	}
+}
+
 func TestGetI18nArgs(t *testing.T) {
 	if args := GetI18nArgs(New("plain error")); args != nil {
 		t.Fatalf("GetI18nArgs(plain error) = %v, want nil", args)
