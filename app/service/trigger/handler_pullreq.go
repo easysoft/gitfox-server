@@ -45,9 +45,29 @@ func (s *Service) handleEventPullReqBranchUpdated(ctx context.Context, event *ev
 		Ref:          fmt.Sprintf("refs/pullreq/%d/head", event.Payload.PullReqID),
 		Match:        event.Payload.SourceBranch,
 		Commit:       event.Payload.NewSHA,
-		CommitBefore: event.Payload.OldSHA,
+		CommitBefore: resolveBranchUpdatedCommitBefore(event.Payload),
 	}
 	return s.trigger(ctx, event.Payload.SourceRepoID, event.Payload.PullReqID, hook)
+}
+
+// resolveBranchUpdatedCommitBefore 解析合并请求分支更新流水线的 diff 基线。
+//
+// 不能直接使用事件里的 OldSHA：当源分支 merge 了目标分支（例如本地 pull 最新
+// main 后再 push）时，OldSHA..NewSHA 会把目标分支上已经合入的提交也带进评审/
+// 扫描范围，导致下游评审到别人的代码。这里改用本次更新后重新计算的 merge base，
+// 使区间与 PR 详情页 diff（MergeBaseSHA..SourceSHA）以及 pullreq_created/
+// pullreq_reopened 的语义保持一致。
+//
+// 事件缺 NewMergeBaseSHA 时（滚动升级期间可能收到老版本服务端的事件）回退到
+// OldSHA，保持旧行为。
+func resolveBranchUpdatedCommitBefore(payload *pullreqevents.BranchUpdatedPayload) string {
+	if payload == nil {
+		return ""
+	}
+	if payload.NewMergeBaseSHA != "" {
+		return payload.NewMergeBaseSHA
+	}
+	return payload.OldSHA
 }
 
 func (s *Service) handleEventPullReqClosed(ctx context.Context, event *events.Event[*pullreqevents.ClosedPayload]) error {
