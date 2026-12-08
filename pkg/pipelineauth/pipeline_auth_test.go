@@ -110,15 +110,19 @@ func TestEnsureFileHonorsEnv(t *testing.T) {
 	require.Equal(t, "A=1\n", string(content))
 }
 
-func TestEnsureFileRejectsLegacyEnv(t *testing.T) {
+func TestEnsureFileHonorsLegacyEnvValue(t *testing.T) {
 	t.Setenv(PasswordEnvKey, legacyPassword)
 
 	envPath := filepath.Join(t.TempDir(), "prod.env")
 	require.NoError(t, os.WriteFile(envPath, []byte("A=1\n"), 0600))
 
-	_, err := EnsureFile(envPath)
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "legacy")
+	changed, err := EnsureFile(envPath)
+	require.NoError(t, err)
+	require.False(t, changed)
+
+	content, err := os.ReadFile(envPath)
+	require.NoError(t, err)
+	require.Equal(t, "A=1\n", string(content))
 }
 
 func TestEnsureFileMissingFile(t *testing.T) {
