@@ -10,6 +10,7 @@ import (
 	"context"
 	"testing"
 
+	model "github.com/easysoft/gitfox-community/app/model/artifact"
 	"github.com/easysoft/gitfox-community/pkg/errors"
 	"github.com/easysoft/gitfox-community/pkg/i18n"
 )
@@ -42,5 +43,30 @@ func TestNoopBatchDownloaderReturnsPaidFeatureError(t *testing.T) {
 				t.Fatalf("error message = %q, want %q", got, want)
 			}
 		})
+	}
+}
+
+func TestResolveAssetInViewRejectsUnsupportedFormatWithBadRequest(t *testing.T) {
+	svc := &Service{}
+	view := &model.ArtifactView{Format: model.ArtifactRawFormat}
+	_, err := svc.resolveAssetInView(context.Background(), view, []string{"package", "1.0.0", "file.jar"})
+	if err == nil {
+		t.Fatal("unsupported format unexpectedly accepted")
+	}
+	if got := errors.GetI18nKey(err); got != i18n.ArtifactUnsupportedFormat {
+		t.Fatalf("i18n key = %q, want %q", got, i18n.ArtifactUnsupportedFormat)
+	}
+	if got := errors.GetHttpStatus(err); got != 400 {
+		t.Fatalf("http status = %d, want 400", got)
+	}
+}
+
+func TestMapPathAssetNotFoundUsesNotFoundStatus(t *testing.T) {
+	err := mapPathAssetNotFound(errors.ErrResourceNotFound, i18n.ArtifactProtocolAssetNotFound)
+	if got := errors.GetI18nKey(err); got != i18n.ArtifactProtocolAssetNotFound {
+		t.Fatalf("i18n key = %q, want %q", got, i18n.ArtifactProtocolAssetNotFound)
+	}
+	if got := errors.GetHttpStatus(err); got != 404 {
+		t.Fatalf("http status = %d, want 404", got)
 	}
 }

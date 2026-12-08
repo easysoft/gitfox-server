@@ -37,6 +37,12 @@ var ArtifactBatchDownloadWireSet = wire.NewSet(
 	artifactSvc.NewNoopBatchDownloader,
 )
 
+// CommunityPathDownloadWireSet binds the community-edition path download extension.
+var CommunityPathDownloadWireSet = wire.NewSet(
+	wire.Bind(new(artifactSvc.IPathDownloadResolver), new(*artifactSvc.NoopPathDownloadResolver)),
+	artifactSvc.NewNoopPathDownloadResolver,
+)
+
 // CommunityArtifactFormatWireSet binds the community-edition artifact format
 // policy. The paid edition replaces this with its own policy.
 var CommunityArtifactFormatWireSet = wire.NewSet(

@@ -102,7 +102,7 @@ func (c *Controller) DownloadAssetByPath(ctx *gin.Context) {
 	filepath = strings.TrimPrefix(filepath, "/")
 	reader, blob, filename, err := c.artSvc.DownloadAssetByPath(ctx.Request.Context(), spaceCode, filepath)
 	if err != nil {
-		resp.InternalError(ctx, err)
+		resp.Error(ctx, err)
 		return
 	}
 	defer reader.Close()

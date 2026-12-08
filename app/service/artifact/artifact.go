@@ -62,6 +62,7 @@ type Service struct {
 	config       *config.ArtifactConfig // 制品库配置（回收站保留期、GC 间隔等）
 	urlProvider  urlProviderPkg.Provider
 	formatPolicy ArtifactFormatPolicy
+	pathResolver IPathDownloadResolver
 }
 
 // NewService 创建制品库服务。使用 StorageDriver 内部构建 ContentStorage，
@@ -77,6 +78,7 @@ func NewService(
 	cfg *config.ArtifactConfig,
 	urlProvider urlProviderPkg.Provider,
 	formatPolicy ArtifactFormatPolicy,
+	pathResolver IPathDownloadResolver,
 ) (*Service, error) {
 	fs, err := storage.NewCommonContentStore(context.Background(), d,
 		storage.WithPrefix(artifactStoragePrefix))
@@ -96,6 +98,7 @@ func NewService(
 		config:       cfg,
 		urlProvider:  urlProvider,
 		formatPolicy: formatPolicy,
+		pathResolver: pathResolver,
 	}, nil
 }
 
