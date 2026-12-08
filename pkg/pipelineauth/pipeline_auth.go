@@ -68,7 +68,10 @@ func Apply(content []byte) ([]byte, bool, error) {
 // EnsureFile ensures the env file at path contains a usable pipeline authentication password.
 // It respects an explicitly configured process environment variable and never creates a missing file.
 func EnsureFile(path string) (bool, error) {
-	if os.Getenv(PasswordEnvKey) != "" {
+	if value := os.Getenv(PasswordEnvKey); value != "" {
+		if IsLegacy(value) {
+			return false, fmt.Errorf("%s is set to the compromised legacy default; configure a new random value", PasswordEnvKey)
+		}
 		return false, nil
 	}
 
