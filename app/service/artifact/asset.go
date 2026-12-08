@@ -57,7 +57,7 @@ func (s *Service) DownloadAssetByPath(ctx context.Context, spaceCode string, fil
 
 	space, err := s.spaceStore.GetByCode(ctx, spaceCode)
 	if err != nil {
-		return nil, nil, "", pkgErrors.WithI18nKey(err, i18n.ArtifactSpaceQueryError)
+		return nil, nil, "", pathInternalError(err, i18n.ArtifactSpaceQueryError)
 	}
 
 	var repoID int64
@@ -74,7 +74,7 @@ func (s *Service) DownloadAssetByPath(ctx context.Context, spaceCode string, fil
 		repoIdentifier := segments[1]
 		repo, err := s.repoStore.GetBySpaceAndIdentifier(ctx, space.ID, repoIdentifier)
 		if err != nil {
-			return nil, nil, "", pkgErrors.WithI18nKey(err, i18n.ArtifactRepoQueryError)
+			return nil, nil, "", pathInternalError(err, i18n.ArtifactRepoQueryError)
 		}
 		repoID = int64(repo.ID)
 		libName = segments[2]
@@ -86,15 +86,19 @@ func (s *Service) DownloadAssetByPath(ctx context.Context, spaceCode string, fil
 
 	artifactLib, err := s.artStore.Views().GetByCode(ctx, int64(space.ID), repoID, libName)
 	if err != nil {
-		return nil, nil, "", pkgErrors.WithI18nKey(err, i18n.ArtifactLibQueryError)
+		return nil, nil, "", pathInternalError(err, i18n.ArtifactLibQueryError)
 	}
 
 	asset, err := s.resolveAssetInView(ctx, artifactLib, remainingPath)
 	if err != nil {
-		return nil, nil, "", err
+		return nil, nil, "", normalizePathDownloadError(err)
 	}
 
-	return s.DownloadAsset(ctx, asset.ID)
+	reader, blob, filename, err := s.DownloadAsset(ctx, asset.ID)
+	if err != nil {
+		return nil, nil, "", normalizePathDownloadError(err)
+	}
+	return reader, blob, filename, nil
 }
 
 func (s *Service) resolveAssetInView(ctx context.Context, view *model.ArtifactView, remainingPath []string) (*model.ArtifactAsset, error) {
@@ -161,7 +165,7 @@ func mapPathAssetNotFound(err error, key i18n.I18nKey) error {
 	if pkgErrors.Is(err, pkgErrors.ErrResourceNotFound) {
 		return pathNotFoundError(pkgErrors.NotFound.New("artifact asset not found"), key)
 	}
-	return err
+	return normalizePathDownloadError(err)
 }
 
 // pathBadRequestError 为路径解析错误设置 HTTP 400。
@@ -172,6 +176,27 @@ func pathBadRequestError(err error, key i18n.I18nKey) error {
 // pathNotFoundError 为资产未找到错误设置 HTTP 404。
 func pathNotFoundError(err error, key i18n.I18nKey) error {
 	return pkgErrors.WithHttpStatus(pkgErrors.WithI18nKey(err, key), http.StatusNotFound)
+}
+
+// normalizePathDownloadError 确保未知错误具有安全的状态码和 i18n key。
+func normalizePathDownloadError(err error) error {
+	if err == nil {
+		return nil
+	}
+
+	httpStatus := pkgErrors.GetHttpStatus(err)
+	if httpStatus >= http.StatusBadRequest && httpStatus < 600 {
+		return err
+	}
+	if pkgErrors.GetI18nKey(err) == i18n.ErrorDefault {
+		return pathInternalError(err, i18n.ArtifactAssetQueryError)
+	}
+	return pkgErrors.WithHttpStatus(err, http.StatusInternalServerError)
+}
+
+// pathInternalError 为路径下载内部错误设置安全的 i18n key 和 HTTP 500。
+func pathInternalError(err error, key i18n.I18nKey) error {
+	return pkgErrors.WithHttpStatus(pkgErrors.WithI18nKey(err, key), http.StatusInternalServerError)
 }
 
 func splitAndDecode(filepath string) []string {
