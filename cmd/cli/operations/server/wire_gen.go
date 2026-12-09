@@ -259,7 +259,8 @@ func NewApp(mode string) (*App, func(), error) {
 	jobScheduler := provider.ProvideArtifactJobScheduler(jobsScheduler)
 	artifactConfig := provider.ProvideArtifactConfig(config)
 	communityArtifactFormatPolicy := artifact2.NewCommunityArtifactFormatPolicy()
-	artifactService, err := artifact2.NewService(db, artifactStore, spaceStore, store, userStore, storageDriver, jobScheduler, artifactConfig, urlProvider, communityArtifactFormatPolicy)
+	noopPathDownloadResolver := artifact2.NewNoopPathDownloadResolver()
+	artifactService, err := artifact2.NewService(db, artifactStore, spaceStore, store, userStore, storageDriver, jobScheduler, artifactConfig, urlProvider, communityArtifactFormatPolicy, noopPathDownloadResolver)
 	if err != nil {
 		cleanup2()
 		cleanup()
