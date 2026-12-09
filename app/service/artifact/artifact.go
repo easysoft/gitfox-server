@@ -80,6 +80,10 @@ func NewService(
 	formatPolicy ArtifactFormatPolicy,
 	pathResolver IPathDownloadResolver,
 ) (*Service, error) {
+	if pathResolver == nil {
+		return nil, fmt.Errorf("artifact service: path download resolver is required")
+	}
+
 	fs, err := storage.NewCommonContentStore(context.Background(), d,
 		storage.WithPrefix(artifactStoragePrefix))
 	if err != nil {

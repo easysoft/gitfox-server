@@ -10,6 +10,7 @@ import (
 	"context"
 	stderrors "errors"
 	"net/http"
+	"strings"
 	"testing"
 
 	model "github.com/easysoft/gitfox-community/app/model/artifact"
@@ -49,7 +50,7 @@ func TestNoopBatchDownloaderReturnsPaidFeatureError(t *testing.T) {
 }
 
 func TestResolveAssetInViewRejectsUnsupportedFormatWithBadRequest(t *testing.T) {
-	svc := &Service{}
+	svc := &Service{pathResolver: NewNoopPathDownloadResolver()}
 	view := &model.ArtifactView{Format: model.ArtifactRawFormat}
 	_, err := svc.resolveAssetInView(context.Background(), view, []string{"package", "1.0.0", "file.jar"})
 	if err == nil {
@@ -60,6 +61,16 @@ func TestResolveAssetInViewRejectsUnsupportedFormatWithBadRequest(t *testing.T) 
 	}
 	if got := errors.GetHttpStatus(err); got != 400 {
 		t.Fatalf("http status = %d, want 400", got)
+	}
+}
+
+func TestNewServiceRejectsNilPathDownloadResolver(t *testing.T) {
+	_, err := NewService(nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+	if err == nil {
+		t.Fatal("expected nil path resolver to be rejected")
+	}
+	if !strings.Contains(err.Error(), "path download resolver is required") {
+		t.Fatalf("unexpected error: %v", err)
 	}
 }
 

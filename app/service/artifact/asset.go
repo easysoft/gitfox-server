@@ -91,7 +91,10 @@ func (s *Service) DownloadAssetByPath(ctx context.Context, spaceCode string, fil
 
 	asset, err := s.resolveAssetInView(ctx, artifactLib, remainingPath)
 	if err != nil {
-		return nil, nil, "", normalizePathDownloadError(err)
+		if pkgErrors.Is(err, pkgErrors.ErrResourceNotFound) {
+			return nil, nil, "", pathNotFoundError(err, i18n.ArtifactLibNotFound)
+		}
+		return nil, nil, "", pathInternalError(err, i18n.ArtifactLibQueryError)
 	}
 
 	reader, blob, filename, err := s.DownloadAsset(ctx, asset.ID)
@@ -106,9 +109,6 @@ func (s *Service) resolveAssetInView(ctx context.Context, view *model.ArtifactVi
 	case model.ArtifactFileFormat:
 		return s.resolveFileFormatAsset(ctx, view.ID, view.Format, remainingPath)
 	default:
-		if s.pathResolver == nil {
-			return NewNoopPathDownloadResolver().ResolvePathAsset(ctx, view, remainingPath)
-		}
 		return s.pathResolver.ResolvePathAsset(ctx, view, remainingPath)
 	}
 }
@@ -188,7 +188,7 @@ func normalizePathDownloadError(err error) error {
 	if httpStatus >= http.StatusBadRequest && httpStatus < 600 {
 		return err
 	}
-	if pkgErrors.GetI18nKey(err) == i18n.ErrorDefault {
+	if pkgErrors.GetI18nKey(err) == i18n.ErrorDefault || pkgErrors.GetType(err) == pkgErrors.DBError {
 		return pathInternalError(err, i18n.ArtifactAssetQueryError)
 	}
 	return pkgErrors.WithHttpStatus(err, http.StatusInternalServerError)
