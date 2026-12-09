@@ -57,6 +57,9 @@ func (s *Service) DownloadAssetByPath(ctx context.Context, spaceCode string, fil
 
 	space, err := s.spaceStore.GetByCode(ctx, spaceCode)
 	if err != nil {
+		if pkgErrors.Is(err, pkgErrors.ErrResourceNotFound) {
+			return nil, nil, "", pkgErrors.WithHttpStatus(err, http.StatusNotFound)
+		}
 		return nil, nil, "", pathInternalError(err, i18n.ArtifactSpaceQueryError)
 	}
 
@@ -92,9 +95,9 @@ func (s *Service) DownloadAssetByPath(ctx context.Context, spaceCode string, fil
 	asset, err := s.resolveAssetInView(ctx, artifactLib, remainingPath)
 	if err != nil {
 		if pkgErrors.Is(err, pkgErrors.ErrResourceNotFound) {
-			return nil, nil, "", pathNotFoundError(err, i18n.ArtifactLibNotFound)
+			return nil, nil, "", pathNotFoundError(err, i18n.ArtifactProtocolAssetNotFound)
 		}
-		return nil, nil, "", pathInternalError(err, i18n.ArtifactLibQueryError)
+		return nil, nil, "", normalizePathDownloadError(err)
 	}
 
 	reader, blob, filename, err := s.DownloadAsset(ctx, asset.ID)

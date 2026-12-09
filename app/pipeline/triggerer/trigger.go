@@ -308,7 +308,7 @@ func (t *triggerer) createSkippedStageSteps(ctx context.Context, stepsByStage ma
 
 // directStageRunPolicy maps stage when literals to the persisted run policy.
 // pipeline* names are canonical; the original names remain compatibility aliases.
-func directStageRunPolicy(condition string) (string, bool) { //注释和方法名修改，推荐正则
+func directStageRunPolicy(condition string) (string, bool) {
 	switch condition {
 	case string(constant.RunPolicyOnSuccess), "success", "success()",
 		v1yaml.WhenPipelineSuccess, v1yaml.WhenPipelineSuccess + "()":
