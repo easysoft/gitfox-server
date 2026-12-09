@@ -50,7 +50,8 @@ type EncryptionConfig struct {
 type PipelineAuthConfig struct {
 	UserName string `envconfig:"GITFOX_PIPELINE_AUTH_USERNAME" default:"pipeline"`
 	// Password 必须由部署方显式配置（GITFOX_PIPELINE_AUTH_PASSWORD），不再提供内置默认值。
-	Password string `envconfig:"GITFOX_PIPELINE_AUTH_PASSWORD" default:"cd65d97989fcb1fdb0d82471c3238a3c"`
+	// 为空时禁用 pipeline 认证，由安装器、升级流程或容器 entrypoint 生成随机值。
+	Password string `envconfig:"GITFOX_PIPELINE_AUTH_PASSWORD"`
 }
 
 type WorkSpace struct {

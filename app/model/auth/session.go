@@ -13,4 +13,8 @@ type Session struct {
 
 	// User is the end principal. default to Principal, override if SudoUser exist
 	User *principal.User `json:"user"`
+
+	// Pipeline indicates the session was created by pipeline authentication.
+	// Pipeline 标记该会话由流水线内部认证创建，用于授权时区别于同名普通用户。
+	Pipeline bool `json:"-"`
 }

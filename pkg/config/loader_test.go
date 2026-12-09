@@ -4,12 +4,18 @@
 
 package config
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/joho/godotenv"
+	"github.com/stretchr/testify/require"
+)
 
 func TestLoadDebugConfig(t *testing.T) {
 	LoadConfig("debug")
 }
-
 
 func TestBackfillURLsRepoPortExposure(t *testing.T) {
 	t.Parallel()
@@ -102,4 +108,41 @@ func TestBackfillURLsRepoPortExposure(t *testing.T) {
 			}
 		})
 	}
+}
+func TestEnsurePipelineAuthPassword(t *testing.T) {
+	dir := t.TempDir()
+	oldConfigDir := configDir
+	SetConfigDir(dir)
+	t.Cleanup(func() { SetConfigDir(oldConfigDir) })
+
+	envPath := filepath.Join(dir, "prod.env")
+	require.NoError(t, os.WriteFile(envPath, []byte("A=1\n"), 0600))
+
+	changed, err := EnsurePipelineAuthPassword("prod")
+	require.NoError(t, err)
+	require.True(t, changed)
+
+	envMap, err := godotenv.Read(envPath)
+	require.NoError(t, err)
+	password := envMap["GITFOX_PIPELINE_AUTH_PASSWORD"]
+	require.Len(t, password, 64)
+
+	changed, err = EnsurePipelineAuthPassword("prod")
+	require.NoError(t, err)
+	require.False(t, changed)
+
+	envMap, err = godotenv.Read(envPath)
+	require.NoError(t, err)
+	require.Equal(t, password, envMap["GITFOX_PIPELINE_AUTH_PASSWORD"])
+}
+
+func TestEnsurePipelineAuthPasswordMissingFile(t *testing.T) {
+	dir := t.TempDir()
+	oldConfigDir := configDir
+	SetConfigDir(dir)
+	t.Cleanup(func() { SetConfigDir(oldConfigDir) })
+
+	changed, err := EnsurePipelineAuthPassword("prod")
+	require.NoError(t, err)
+	require.False(t, changed)
 }

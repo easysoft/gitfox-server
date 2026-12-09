@@ -55,6 +55,17 @@ func (c *command) run(*kingpin.ParseContext) error {
 		mode = filepath.Base(c.mode)
 	}
 
+	// 直接通过二进制/server 命令或 systemd 启动时，也在加载配置前补齐流水线认证密码。
+	if mode != config.Debug {
+		changed, err := config.EnsurePipelineAuthPassword(mode)
+		if err != nil {
+			return fmt.Errorf("ensure pipeline auth password: %w", err)
+		}
+		if changed {
+			fmt.Fprintf(os.Stderr, "[Server] generated pipeline auth password for mode %s\n", mode)
+		}
+	}
+
 	return RunServerWithContext(ctx, mode, c.enableCI, nil)
 }
 
