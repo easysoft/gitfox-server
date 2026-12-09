@@ -1,6 +1,18 @@
 #!/bin/sh
 set -e
 
+# 追加一行 env 配置；仅在文件末尾缺少换行时补一个换行，避免反复追加产生空行。
+append_env_line() {
+  file=$1
+  line=$2
+
+  if [ -s "$file" ] && [ -n "$(tail -c 1 "$file")" ]; then
+    printf '\n' >> "$file"
+  fi
+
+  printf '%s\n' "$line" >> "$file"
+}
+
 # 安装根目录：优先使用环境变量，默认与 prod.env 保持一致。
 WORKSPACE_DIR="${GITFOX_WORKSPACE_ROOT_DIR:-/data/gitfox-community}"
 [ "$WORKSPACE_DIR" = "/" ] || WORKSPACE_DIR="${WORKSPACE_DIR%/}"
@@ -29,7 +41,7 @@ ENV_FILE="$WORKSPACE_DIR/prod.env"
 # 让 prod.env 中的工作目录与实际运行目录保持一致。
 workspace_tmp_file=$(mktemp)
 grep -v '^[[:space:]]*\(export[[:space:]][[:space:]]*\)\?GITFOX_WORKSPACE_ROOT_DIR=' "$ENV_FILE" > "$workspace_tmp_file" || true
-printf '\nGITFOX_WORKSPACE_ROOT_DIR=%s\n' "$WORKSPACE_DIR" >> "$workspace_tmp_file"
+append_env_line "$workspace_tmp_file" "GITFOX_WORKSPACE_ROOT_DIR=$WORKSPACE_DIR"
 cat "$workspace_tmp_file" > "$ENV_FILE"
 rm -f "$workspace_tmp_file"
 
@@ -45,7 +57,7 @@ if [ -z "${GITFOX_PIPELINE_AUTH_PASSWORD:-}" ]; then
     new_password=$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')
     password_tmp_file=$(mktemp)
     grep -v '^[[:space:]]*\(export[[:space:]][[:space:]]*\)\?GITFOX_PIPELINE_AUTH_PASSWORD=' "$ENV_FILE" > "$password_tmp_file" || true
-    printf '\nGITFOX_PIPELINE_AUTH_PASSWORD=%s\n' "$new_password" >> "$password_tmp_file"
+    append_env_line "$password_tmp_file" "GITFOX_PIPELINE_AUTH_PASSWORD=$new_password"
     cat "$password_tmp_file" > "$ENV_FILE"
     rm -f "$password_tmp_file"
   fi
