@@ -113,6 +113,9 @@ func (c *Controller) DownloadAssetByPath(ctx *gin.Context) {
 	ctx.DataFromReader(200, blob.Size, "application/octet-stream", reader, nil)
 }
 
+// writeArtifactDownloadError 渲染按路径下载时的错误响应。
+// 保留服务层明确设置的 4xx/5xx 状态；其他状态统一返回 500，
+// 并对默认 i18n key 使用安全的制品查询错误文案。
 func writeArtifactDownloadError(ctx *gin.Context, err error) {
 	httpStatus := errors.GetHttpStatus(err)
 	if httpStatus >= http.StatusBadRequest && httpStatus < 600 {

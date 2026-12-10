@@ -7,11 +7,11 @@ package container
 import (
 	"context"
 
-	requtil "github.com/easysoft/gitfox-community/app/api/utils/req"
+	communityArtifact "github.com/easysoft/gitfox-community/app/artifact"
 	ctnAdapter "github.com/easysoft/gitfox-community/app/artifact/adapter/container"
 	"github.com/easysoft/gitfox-community/app/constant"
+	pkgErrors "github.com/easysoft/gitfox-community/pkg/errors"
 	"github.com/easysoft/gitfox-community/pkg/i18n"
-	"github.com/easysoft/gitfox-community/pkg/logger"
 )
 
 // authorize 校验当前 session 对指定制品库的某项权限。
@@ -22,22 +22,14 @@ func (c *Controller) authorize(ctx context.Context, artifactID int64, perm const
 	if c.authorizer == nil {
 		return nil
 	}
-	session, ok := requtil.GetAuthSession(ctx)
-	if !ok || session == nil {
+	err := communityArtifact.CheckArtifactPermission(ctx, c.authorizer, uint(artifactID), perm)
+	if err == nil {
+		return nil
+	}
+	if pkgErrors.GetI18nKey(err) == i18n.ArtifactProtocolAuthenticationRequired {
 		return ctnAdapter.ErrUnauthorized.WithDetail(translate(ctx, i18n.ArtifactContainerAuthRequired))
 	}
-	allowed, err := c.authorizer.Check(ctx, session, constant.Scope{
-		ResourceType: constant.ResourceTypeArtifact,
-		ResourceID:   uint(artifactID),
-	}, perm)
-	if err != nil {
-		logger.GetLogger(ctx).Errorf("【container authz】check failed: artifactID=%d perm=%s err=%v", artifactID, perm, err)
-		return ctnAdapter.ErrDenied.WithDetail(translate(ctx, deniedKey))
-	}
-	if !allowed {
-		return ctnAdapter.ErrDenied.WithDetail(translate(ctx, deniedKey))
-	}
-	return nil
+	return ctnAdapter.ErrDenied.WithDetail(translate(ctx, deniedKey))
 }
 
 // translate 取当前 ctx 语言对应文案；缺省回退到默认语言。
