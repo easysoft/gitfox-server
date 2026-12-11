@@ -136,3 +136,111 @@ func TestPreparePluginsZipURLDefaultMissingEnv(t *testing.T) {
 	require.Error(t, err)
 	require.ErrorContains(t, err, ProdEnvFileName)
 }
+
+func writeProdEnv(t *testing.T, content string) string {
+	t.Helper()
+
+	workDir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(workDir, ProdEnvFileName), []byte(content), 0600))
+	return workDir
+}
+
+func TestPrepareProdEnvForUpgradeGeneratesPipelineAuthPassword(t *testing.T) {
+	workDir := writeProdEnv(t, "GITFOX_SERVER_HOST=gitfox.example.com\n")
+
+	change, err := prepareProdEnvForUpgrade(workDir)
+	require.NoError(t, err)
+	require.NotNil(t, change)
+
+	envMap, err := godotenv.Unmarshal(string(change.updated))
+	require.NoError(t, err)
+	password := envMap[pipelineAuthPasswordEnvKey]
+	require.Len(t, password, 64)
+	require.NotEqual(t, "cd65d97989fcb1fdb0d82471c3238a3c", password)
+	require.Equal(t, "gitfox.example.com", envMap["GITFOX_SERVER_HOST"])
+}
+
+func TestPrepareProdEnvForUpgradeRotatesLegacyPipelineAuthPassword(t *testing.T) {
+	workDir := writeProdEnv(t, "GITFOX_PIPELINE_AUTH_PASSWORD=cd65d97989fcb1fdb0d82471c3238a3c\n")
+
+	change, err := prepareProdEnvForUpgrade(workDir)
+	require.NoError(t, err)
+	require.NotNil(t, change)
+
+	envMap, err := godotenv.Unmarshal(string(change.updated))
+	require.NoError(t, err)
+	password := envMap[pipelineAuthPasswordEnvKey]
+	require.Len(t, password, 64)
+	require.NotEqual(t, "cd65d97989fcb1fdb0d82471c3238a3c", password)
+}
+
+func TestPrepareProdEnvForUpgradePreservesCustomPipelineAuthPassword(t *testing.T) {
+	workDir := writeProdEnv(t, "GITFOX_PIPELINE_AUTH_PASSWORD=custom-pipeline-secret\n")
+
+	change, err := prepareProdEnvForUpgrade(workDir)
+	require.NoError(t, err)
+	require.Nil(t, change)
+}
+
+func TestPrepareProdEnvForUpgradeCombinesPluginsAndPasswordChanges(t *testing.T) {
+	workDir := writeProdEnv(t,
+		"A=1\n"+
+			"GITFOX_CI_PLUGINS_ZIP_URL=https://old.example.com/plugin.tar.gz\n"+
+			"GITFOX_PIPELINE_AUTH_PASSWORD=cd65d97989fcb1fdb0d82471c3238a3c\n"+
+			"B=2\n",
+	)
+
+	change, err := prepareProdEnvForUpgrade(workDir)
+	require.NoError(t, err)
+	require.NotNil(t, change)
+
+	require.Contains(t, string(change.updated), "# GITFOX_CI_PLUGINS_ZIP_URL=https://old.example.com/plugin.tar.gz")
+	envMap, err := godotenv.Unmarshal(string(change.updated))
+	require.NoError(t, err)
+	require.NotContains(t, envMap, pluginsZipURLEnvKey)
+	require.Len(t, envMap[pipelineAuthPasswordEnvKey], 64)
+	require.NotEqual(t, "cd65d97989fcb1fdb0d82471c3238a3c", envMap[pipelineAuthPasswordEnvKey])
+}
+
+func TestEnsurePipelineAuthPasswordGeneratesOnce(t *testing.T) {
+	workDir := writeProdEnv(t, "GITFOX_SERVER_HOST=gitfox.example.com\n")
+	envPath := filepath.Join(workDir, ProdEnvFileName)
+
+	changed, err := ensurePipelineAuthPassword(workDir)
+	require.NoError(t, err)
+	require.True(t, changed)
+
+	envMap, err := godotenv.Read(envPath)
+	require.NoError(t, err)
+	first := envMap[pipelineAuthPasswordEnvKey]
+	require.Len(t, first, 64)
+
+	changed, err = ensurePipelineAuthPassword(workDir)
+	require.NoError(t, err)
+	require.False(t, changed)
+
+	envMap, err = godotenv.Read(envPath)
+	require.NoError(t, err)
+	require.Equal(t, first, envMap[pipelineAuthPasswordEnvKey])
+}
+
+func TestEnsurePipelineAuthPasswordRotatesLegacyValue(t *testing.T) {
+	workDir := writeProdEnv(t, "GITFOX_PIPELINE_AUTH_PASSWORD=cd65d97989fcb1fdb0d82471c3238a3c\n")
+	envPath := filepath.Join(workDir, ProdEnvFileName)
+
+	changed, err := ensurePipelineAuthPassword(workDir)
+	require.NoError(t, err)
+	require.True(t, changed)
+
+	envMap, err := godotenv.Read(envPath)
+	require.NoError(t, err)
+	password := envMap[pipelineAuthPasswordEnvKey]
+	require.Len(t, password, 64)
+	require.NotEqual(t, "cd65d97989fcb1fdb0d82471c3238a3c", password)
+}
+
+func TestPrepareProdEnvForUpgradeMissingEnv(t *testing.T) {
+	_, err := prepareProdEnvForUpgrade(t.TempDir())
+	require.Error(t, err)
+	require.ErrorContains(t, err, ProdEnvFileName)
+}

@@ -15,6 +15,7 @@ import (
 	"unicode"
 
 	"github.com/easysoft/gitfox-community/pkg/errors"
+	"github.com/easysoft/gitfox-community/pkg/pipelineauth"
 
 	"github.com/joho/godotenv"
 	"github.com/kelseyhightower/envconfig"
@@ -434,8 +435,8 @@ func SetConfigDir(dir string) {
 	configDir = dir
 }
 
-// findConfigFilePaths finds configuration file paths based on the mode and extension.
-func findConfigFilePaths(mode, ext string) (string, error) {
+// configFilePath computes a configuration file path without checking whether it exists.
+func configFilePath(mode, ext string) (string, error) {
 	exePath, err := os.Executable()
 	if err != nil {
 		return "", errors.New("获取可执行文件路径失败: " + err.Error())
@@ -456,12 +457,29 @@ func findConfigFilePaths(mode, ext string) (string, error) {
 		fileName = fmt.Sprintf("%s.%s", mode, ext)
 	}
 
-	configPath := filepath.Join(exeDir, fileName)
+	return filepath.Join(exeDir, fileName), nil
+}
+
+// findConfigFilePaths finds configuration file paths based on the mode and extension.
+func findConfigFilePaths(mode, ext string) (string, error) {
+	configPath, err := configFilePath(mode, ext)
+	if err != nil {
+		return "", err
+	}
 	if _, err := os.Stat(configPath); err != nil {
 		return "", errors.ConfigNotFoundError.Newf("未找到配置文件: %s", configPath)
 	}
 
 	return configPath, nil
+}
+
+// EnsurePipelineAuthPassword ensures the env file for mode contains a usable pipeline auth password.
+func EnsurePipelineAuthPassword(mode string) (bool, error) {
+	envPath, err := configFilePath(mode, "env")
+	if err != nil {
+		return false, err
+	}
+	return pipelineauth.EnsureFile(envPath)
 }
 
 // composeDatasource 根据数据库驱动拼接 DSN。Datasource 已显式配置时不会被调用。

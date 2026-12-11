@@ -107,6 +107,15 @@ func runStart(_ *kingpin.ParseContext) error {
 	var sshPort string
 
 	envMap, _ := godotenv.Read(envPath)
+
+	// 老安装或手工替换二进制时兜底生成流水线认证密码，避免流水线静默失效。
+	if changed, err := ensurePipelineAuthPassword(workDir); err != nil {
+		fmt.Println(errStyle.Render(fmt.Sprintf(t(i18n.CliStartErrReadEnv), err)))
+		return nil
+	} else if changed {
+		fmt.Println(warnStyle.Render("已生成 GITFOX_PIPELINE_AUTH_PASSWORD 并写入 " + ProdEnvFileName))
+	}
+
 	if p, ok := envMap["GITFOX_HTTP_PORT"]; ok && p != "" {
 		port = p
 	}
