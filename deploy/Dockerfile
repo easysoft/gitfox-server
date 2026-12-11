@@ -80,4 +80,4 @@ EXPOSE 22
 EXPOSE 3322
 
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
-CMD ["server", "/data/gitfox-community/prod"]
+CMD ["server"]

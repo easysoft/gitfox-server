@@ -5,6 +5,7 @@
 package authn
 
 import (
+	"crypto/subtle"
 	"strings"
 
 	"github.com/easysoft/gitfox-community/app/api/utils/req"
@@ -74,7 +75,8 @@ func (a *EasyAuthenticator) Authenticate(r *gin.Context) (*auth.Session, error) 
 	}
 
 	// pipeline 用户特殊处理
-	if authorization == a.config.PipelineAuth.Password {
+	if password := a.config.PipelineAuth.Password; password != "" &&
+		subtle.ConstantTimeCompare([]byte(authorization), []byte(password)) == 1 {
 		return &auth.Session{
 			Principal: &principal.Principal{
 				App:         a.config.PipelineAuth.UserName,
@@ -85,6 +87,7 @@ func (a *EasyAuthenticator) Authenticate(r *gin.Context) (*auth.Session, error) 
 				Account: a.config.PipelineAuth.UserName,
 				Email:   HeaderAdminEmail,
 			},
+			Pipeline: true,
 		}, nil
 	}
 

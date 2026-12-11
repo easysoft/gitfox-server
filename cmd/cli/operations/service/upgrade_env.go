@@ -14,6 +14,8 @@ import (
 	"time"
 
 	"github.com/joho/godotenv"
+
+	"github.com/easysoft/gitfox-community/pkg/pipelineauth"
 )
 
 const pluginsZipURLEnvKey = "GITFOX_CI_PLUGINS_ZIP_URL"
@@ -27,39 +29,38 @@ type envFileChange struct {
 	backupPath string
 }
 
-// preparePluginsZipURLDefault 检查当前生效的插件包地址。解析 URL 并校验 scheme 为 http/https 且 host 非空时，只注释 prod.env 中的赋值行，让 envconfig 使用字段默认值。
-func preparePluginsZipURLDefault(workDir string) (*envFileChange, error) {
+// readProdEnvFile 读取工作目录下的 prod.env，拒绝符号链接和非普通文件。
+func readProdEnvFile(workDir string) (string, []byte, os.FileMode, error) {
 	envPath := filepath.Join(workDir, ProdEnvFileName)
 	info, err := os.Lstat(envPath)
 	if err != nil {
-		return nil, fmt.Errorf("stat %s: %w", ProdEnvFileName, err)
+		return "", nil, 0, fmt.Errorf("stat %s: %w", ProdEnvFileName, err)
 	}
 	if info.Mode()&os.ModeSymlink != 0 {
-		return nil, fmt.Errorf("%s is a symbolic link, refusing to replace it", ProdEnvFileName)
+		return "", nil, 0, fmt.Errorf("%s is a symbolic link, refusing to replace it", ProdEnvFileName)
 	}
 	if !info.Mode().IsRegular() {
-		return nil, fmt.Errorf("%s is not a regular file", ProdEnvFileName)
+		return "", nil, 0, fmt.Errorf("%s is not a regular file", ProdEnvFileName)
 	}
 
 	original, err := os.ReadFile(envPath)
 	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", ProdEnvFileName, err)
+		return "", nil, 0, fmt.Errorf("read %s: %w", ProdEnvFileName, err)
 	}
-	envMap, err := godotenv.UnmarshalBytes(original)
+	return envPath, original, info.Mode().Perm(), nil
+}
+
+// preparePluginsZipURLDefault 检查当前生效的插件包地址。解析 URL 并校验 scheme 为 http/https 且 host 非空时，只注释 prod.env 中的赋值行，让 envconfig 使用字段默认值。
+func preparePluginsZipURLDefault(workDir string) (*envFileChange, error) {
+	envPath, original, mode, err := readProdEnvFile(workDir)
 	if err != nil {
-		return nil, fmt.Errorf("parse %s: %w", ProdEnvFileName, err)
+		return nil, err
 	}
 
-	value, ok := envMap[pluginsZipURLEnvKey]
-	if !ok {
-		return nil, nil
+	updated, changed, err := applyPluginsZipURLDefault(original)
+	if err != nil {
+		return nil, err
 	}
-	u, perr := url.Parse(strings.TrimSpace(value))
-	if perr != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-		return nil, nil
-	}
-
-	updated, changed := commentEnvAssignments(original, pluginsZipURLEnvKey)
 	if !changed {
 		return nil, nil
 	}
@@ -68,8 +69,67 @@ func preparePluginsZipURLDefault(workDir string) (*envFileChange, error) {
 		path:     envPath,
 		original: original,
 		updated:  updated,
-		mode:     info.Mode().Perm(),
+		mode:     mode,
 	}, nil
+}
+
+func applyPluginsZipURLDefault(content []byte) ([]byte, bool, error) {
+	envMap, err := godotenv.UnmarshalBytes(content)
+	if err != nil {
+		return nil, false, fmt.Errorf("parse %s: %w", ProdEnvFileName, err)
+	}
+
+	value, ok := envMap[pluginsZipURLEnvKey]
+	if !ok {
+		return content, false, nil
+	}
+	u, perr := url.Parse(strings.TrimSpace(value))
+	if perr != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return content, false, nil
+	}
+
+	updated, changed := commentEnvAssignments(content, pluginsZipURLEnvKey)
+	return updated, changed, nil
+}
+
+func applyPipelineAuthPassword(content []byte) ([]byte, bool, error) {
+	return pipelineauth.Apply(content)
+}
+
+// prepareProdEnvForUpgrade 一次性生成升级所需的 prod.env 变更。
+// 插件 URL 与流水线密码必须基于同一份原始内容顺序修改，避免后一次写入覆盖前一次修改。
+func prepareProdEnvForUpgrade(workDir string) (*envFileChange, error) {
+	envPath, original, mode, err := readProdEnvFile(workDir)
+	if err != nil {
+		return nil, err
+	}
+
+	updated := original
+	if next, changed, err := applyPluginsZipURLDefault(updated); err != nil {
+		return nil, err
+	} else if changed {
+		updated = next
+	}
+	if next, changed, err := applyPipelineAuthPassword(updated); err != nil {
+		return nil, err
+	} else if changed {
+		updated = next
+	}
+
+	if bytes.Equal(original, updated) {
+		return nil, nil
+	}
+	return &envFileChange{
+		path:     envPath,
+		original: original,
+		updated:  updated,
+		mode:     mode,
+	}, nil
+}
+
+// ensurePipelineAuthPassword 为 start 兜底：缺失或仍为旧公开默认值时生成随机密码并原子写回。
+func ensurePipelineAuthPassword(workDir string) (bool, error) {
+	return pipelineauth.EnsureFile(filepath.Join(workDir, ProdEnvFileName))
 }
 
 // commentEnvAssignments 按行注释指定环境变量的所有生效赋值。保留其他配置、注释、缩进以及 LF/CRLF 换行格式。

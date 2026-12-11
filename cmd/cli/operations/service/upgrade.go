@@ -149,7 +149,7 @@ func runUpgrade(_ *kingpin.ParseContext) error {
 	fmt.Println()
 
 	// 在停止服务前完成配置预检和变更内容生成；真正的写回在打开新二进制之后执行，避免读取文件失败时提前改变运行配置。
-	pluginsURLChange, err := preparePluginsZipURLDefault(oldWorkDir)
+	envChange, err := prepareProdEnvForUpgrade(oldWorkDir)
 	if err != nil {
 		fmt.Println(errStyle.Render(fmt.Sprintf(t(i18n.CliUpgradeErrPrepareEnv), err)))
 		return nil
@@ -192,8 +192,8 @@ func runUpgrade(_ *kingpin.ParseContext) error {
 	}
 	defer src.Close()
 
-	if pluginsURLChange != nil {
-		if err := pluginsURLChange.apply(); err != nil {
+	if envChange != nil {
+		if err := envChange.apply(); err != nil {
 			fmt.Println(errStyle.Render(fmt.Sprintf(t(i18n.CliUpgradeErrApplyEnv), err)))
 			if wasRunning {
 				if serr := startServiceForUpgrade(); serr != nil {
@@ -212,7 +212,7 @@ func runUpgrade(_ *kingpin.ParseContext) error {
 		OldSavePath: oldSavePath,
 	}
 	if err := selfupdate.Apply(src, applyOpts); err != nil {
-		if rerr := pluginsURLChange.restore(); rerr != nil {
+		if rerr := envChange.restore(); rerr != nil {
 			fmt.Println(errStyle.Render(fmt.Sprintf(t(i18n.CliUpgradeErrRestoreEnv), rerr)))
 		}
 		if rerr := selfupdate.RollbackError(err); rerr != nil {
@@ -222,8 +222,8 @@ func runUpgrade(_ *kingpin.ParseContext) error {
 		fmt.Println(errStyle.Render(fmt.Sprintf(t(i18n.CliUpgradeErrApply), err)))
 		return nil
 	}
-	if pluginsURLChange != nil {
-		fmt.Println(doneStyle.Render("✓ " + fmt.Sprintf(t(i18n.CliUpgradeInfoPluginsUrlDefaulted), pluginsURLChange.backupPath)))
+	if envChange != nil {
+		fmt.Println(doneStyle.Render("✓ " + fmt.Sprintf("%s updated (backup: %s)", ProdEnvFileName, envChange.backupPath)))
 	}
 
 	// 双保险：显式 chmod +x，防御异常 umask

@@ -4,6 +4,7 @@
 package config
 
 import (
+	"os"
 	"testing"
 
 	"github.com/kelseyhightower/envconfig"
@@ -83,5 +84,40 @@ func TestCiConfigMaxParallelStepsNotFromEnv(t *testing.T) {
 	}
 	if cfg.MaxParallelSteps != 5 {
 		t.Fatalf("MaxParallelSteps = %d, want 5 (env should be ignored)", cfg.MaxParallelSteps)
+	}
+}
+
+func TestPipelineAuthPasswordHasNoBuiltinDefault(t *testing.T) {
+	const key = "GITFOX_PIPELINE_AUTH_PASSWORD"
+	old, had := os.LookupEnv(key)
+	if err := os.Unsetenv(key); err != nil {
+		t.Fatalf("os.Unsetenv: %v", err)
+	}
+	t.Cleanup(func() {
+		if had {
+			_ = os.Setenv(key, old)
+		} else {
+			_ = os.Unsetenv(key)
+		}
+	})
+
+	var cfg PipelineAuthConfig
+	if err := envconfig.Process("", &cfg); err != nil {
+		t.Fatalf("envconfig.Process: %v", err)
+	}
+	if cfg.Password != "" {
+		t.Fatalf("Password = %q, want empty when not configured", cfg.Password)
+	}
+}
+
+func TestPipelineAuthPasswordFromEnv(t *testing.T) {
+	t.Setenv("GITFOX_PIPELINE_AUTH_PASSWORD", "per-install-generated-secret")
+
+	var cfg PipelineAuthConfig
+	if err := envconfig.Process("", &cfg); err != nil {
+		t.Fatalf("envconfig.Process: %v", err)
+	}
+	if cfg.Password != "per-install-generated-secret" {
+		t.Fatalf("Password = %q, want configured value", cfg.Password)
 	}
 }
