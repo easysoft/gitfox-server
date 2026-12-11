@@ -5,10 +5,14 @@
 package commit
 
 import (
+	"strings"
 	"time"
 
 	"github.com/easysoft/gitfox-community/app/constant"
+	"github.com/easysoft/gitfox-community/pkg/errors"
 	gitenum "github.com/easysoft/gitfox-community/pkg/git/enum"
+	"github.com/easysoft/gitfox-community/pkg/git/sha"
+	"github.com/easysoft/gitfox-community/pkg/i18n"
 )
 
 const NilSHA = "0000000000000000000000000000000000000000"
@@ -74,6 +78,20 @@ type RenameDetails struct {
 
 type ReqForGet struct {
 	SHA string `json:"sha" form:"sha"`
+}
+
+// Validate 校验提交 SHA 格式，避免非法参数直接传给 git 命令。
+func (in *ReqForGet) Validate() error {
+	value := strings.TrimSpace(in.SHA)
+	if value == "" {
+		return errors.WithI18nKey(nil, i18n.CommitShaRequired)
+	}
+	commitSHA, err := sha.New(value)
+	if err != nil {
+		return errors.WithI18nKeyArgs(err, i18n.CommitShaInvalid, value)
+	}
+	in.SHA = commitSHA.Str
+	return nil
 }
 
 type Commit struct {

@@ -22,6 +22,7 @@ type SearchOption interface {
 // Interface 是 artifact store 的主入口，聚合各类子仓储与跨表查询。
 // Interface is the main artifact store interface.
 type Interface interface {
+	WithTx(ctx context.Context, fn func(Interface) error) error
 	Groups() GroupInterface
 	Views() ViewInterface
 	Packages() PackageInterface
@@ -136,6 +137,7 @@ type MetaAssetInterface interface {
 	Update(ctx context.Context, metaAsset *model.ArtifactMetaAsset) error
 	GetById(ctx context.Context, metaAssetId int64) (*model.ArtifactMetaAsset, error)
 	GetByPath(ctx context.Context, path string, artifactID int64, format model.ArtifactFormat) (*model.ArtifactMetaAsset, error)
+	CountActiveByBlobID(ctx context.Context, blobID int64) (int64, error)
 }
 
 type BlobInterface interface {

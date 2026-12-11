@@ -49,15 +49,18 @@ func (s *Service) DownloadAsset(ctx context.Context, assetID int64) (io.ReadClos
 func (s *Service) DownloadAssetByPath(ctx context.Context, spaceCode string, filepath string) (io.ReadCloser, *model.ArtifactBlob, string, error) {
 	segments := splitAndDecode(filepath)
 	if len(segments) < 2 {
-		return nil, nil, "", pkgErrors.WithI18nKey(
-			fmt.Errorf("invalid filepath: need at least viewName/fileName, got %d segments", len(segments)),
+		return nil, nil, "", pathBadRequestError(
+			pkgErrors.BadRequest.Newf("invalid filepath: need at least viewName/fileName, got %d segments", len(segments)),
 			i18n.ArtifactFilepathInvalid,
 		)
 	}
 
 	space, err := s.spaceStore.GetByCode(ctx, spaceCode)
 	if err != nil {
-		return nil, nil, "", pkgErrors.WithI18nKey(err, i18n.ArtifactSpaceQueryError)
+		if pkgErrors.Is(err, pkgErrors.ErrResourceNotFound) {
+			return nil, nil, "", pkgErrors.WithHttpStatus(err, http.StatusNotFound)
+		}
+		return nil, nil, "", pathInternalError(err, i18n.ArtifactSpaceQueryError)
 	}
 
 	var repoID int64
@@ -66,15 +69,15 @@ func (s *Service) DownloadAssetByPath(ctx context.Context, spaceCode string, fil
 
 	if segments[0] == "repo" {
 		if len(segments) < 4 {
-			return nil, nil, "", pkgErrors.WithI18nKey(
-				fmt.Errorf("invalid repo-level filepath: too few segments"),
+			return nil, nil, "", pathBadRequestError(
+				pkgErrors.BadRequest.New("invalid repo-level filepath: too few segments"),
 				i18n.ArtifactFilepathInvalid,
 			)
 		}
 		repoIdentifier := segments[1]
 		repo, err := s.repoStore.GetBySpaceAndIdentifier(ctx, space.ID, repoIdentifier)
 		if err != nil {
-			return nil, nil, "", pkgErrors.WithI18nKey(err, i18n.ArtifactRepoQueryError)
+			return nil, nil, "", pathInternalError(err, i18n.ArtifactRepoQueryError)
 		}
 		repoID = int64(repo.ID)
 		libName = segments[2]
@@ -86,37 +89,49 @@ func (s *Service) DownloadAssetByPath(ctx context.Context, spaceCode string, fil
 
 	artifactLib, err := s.artStore.Views().GetByCode(ctx, int64(space.ID), repoID, libName)
 	if err != nil {
-		return nil, nil, "", pkgErrors.WithI18nKey(err, i18n.ArtifactLibQueryError)
+		return nil, nil, "", pathInternalError(err, i18n.ArtifactLibQueryError)
 	}
 
 	asset, err := s.resolveAssetInView(ctx, artifactLib, remainingPath)
 	if err != nil {
-		return nil, nil, "", pkgErrors.WithI18nKey(
-			fmt.Errorf("artifact not found at path: %s", filepath),
-			i18n.ArtifactAssetQueryError,
-		)
+		if pkgErrors.Is(err, pkgErrors.ErrResourceNotFound) {
+			return nil, nil, "", pathNotFoundError(err, i18n.ArtifactProtocolAssetNotFound)
+		}
+		return nil, nil, "", normalizePathDownloadError(err)
 	}
 
-	return s.DownloadAsset(ctx, asset.ID)
+	reader, blob, filename, err := s.DownloadAsset(ctx, asset.ID)
+	if err != nil {
+		return nil, nil, "", normalizePathDownloadError(err)
+	}
+	return reader, blob, filename, nil
 }
 
 func (s *Service) resolveAssetInView(ctx context.Context, view *model.ArtifactView, remainingPath []string) (*model.ArtifactAsset, error) {
-	if view.Format != model.ArtifactFileFormat {
-		return nil, fmt.Errorf("unsupported format for path download: %s", view.Format)
+	switch view.Format {
+	case model.ArtifactFileFormat:
+		return s.resolveFileFormatAsset(ctx, view.ID, view.Format, remainingPath)
+	default:
+		return s.pathResolver.ResolvePathAsset(ctx, view, remainingPath)
 	}
-	return s.resolveFileFormatAsset(ctx, view.ID, view.Format, remainingPath)
 }
 
 func (s *Service) resolveFileFormatAsset(ctx context.Context, artifactID int64, format model.ArtifactFormat, remainingPath []string) (*model.ArtifactAsset, error) {
 	if len(remainingPath) == 0 {
-		return nil, errors.New("empty remaining path")
+		return nil, pathBadRequestError(
+			pkgErrors.BadRequest.New("empty remaining path"),
+			i18n.ArtifactFilepathInvalid,
+		)
 	}
 
 	fileName := remainingPath[len(remainingPath)-1]
 	prefixSegments := remainingPath[:len(remainingPath)-1]
 
 	if len(prefixSegments) == 0 {
-		return nil, errors.New("empty prefix path")
+		return nil, pathBadRequestError(
+			pkgErrors.BadRequest.New("empty prefix path"),
+			i18n.ArtifactFilepathInvalid,
+		)
 	}
 
 	for i := len(prefixSegments); i > 0; i-- {
@@ -131,16 +146,60 @@ func (s *Service) resolveFileFormatAsset(ctx context.Context, artifactID int64, 
 
 		switch node.Type {
 		case model.ArtifactTreeNodeTypeVersion:
-			return s.artStore.Assets().GetVersionAsset(ctx, fileName, node.TargetID)
+			asset, err := s.artStore.Assets().GetVersionAsset(ctx, fileName, node.TargetID)
+			return asset, mapPathAssetNotFound(err, i18n.ArtifactProtocolAssetNotFound)
 		default:
-			return s.artStore.Assets().GetGroupAsset(ctx, fileName, node.TargetID)
+			asset, err := s.artStore.Assets().GetGroupAsset(ctx, fileName, node.TargetID)
+			return asset, mapPathAssetNotFound(err, i18n.ArtifactProtocolAssetNotFound)
 		}
 	}
 
-	return nil, pkgErrors.WithI18nKey(
-		fmt.Errorf("artifact not found in tree: %s", strings.Join(prefixSegments, "/")),
-		i18n.ArtifactAssetQueryError,
+	return nil, pathNotFoundError(
+		pkgErrors.NotFound.Newf("artifact not found in tree: %s", strings.Join(prefixSegments, "/")),
+		i18n.ArtifactProtocolAssetNotFound,
 	)
+}
+
+// mapPathAssetNotFound 将 Store 的未找到错误映射为带 HTTP 404 状态的业务错误。
+func mapPathAssetNotFound(err error, key i18n.I18nKey) error {
+	if err == nil {
+		return nil
+	}
+	if pkgErrors.Is(err, pkgErrors.ErrResourceNotFound) {
+		return pathNotFoundError(pkgErrors.NotFound.New("artifact asset not found"), key)
+	}
+	return normalizePathDownloadError(err)
+}
+
+// pathBadRequestError 为路径解析错误设置 HTTP 400。
+func pathBadRequestError(err error, key i18n.I18nKey) error {
+	return pkgErrors.WithHttpStatus(pkgErrors.WithI18nKey(err, key), http.StatusBadRequest)
+}
+
+// pathNotFoundError 为资产未找到错误设置 HTTP 404。
+func pathNotFoundError(err error, key i18n.I18nKey) error {
+	return pkgErrors.WithHttpStatus(pkgErrors.WithI18nKey(err, key), http.StatusNotFound)
+}
+
+// normalizePathDownloadError 确保未知错误具有安全的状态码和 i18n key。
+func normalizePathDownloadError(err error) error {
+	if err == nil {
+		return nil
+	}
+
+	httpStatus := pkgErrors.GetHttpStatus(err)
+	if httpStatus >= http.StatusBadRequest && httpStatus < 600 {
+		return err
+	}
+	if pkgErrors.GetI18nKey(err) == i18n.ErrorDefault || pkgErrors.GetType(err) == pkgErrors.DBError {
+		return pathInternalError(err, i18n.ArtifactAssetQueryError)
+	}
+	return pkgErrors.WithHttpStatus(err, http.StatusInternalServerError)
+}
+
+// pathInternalError 为路径下载内部错误设置安全的 i18n key 和 HTTP 500。
+func pathInternalError(err error, key i18n.I18nKey) error {
+	return pkgErrors.WithHttpStatus(pkgErrors.WithI18nKey(err, key), http.StatusInternalServerError)
 }
 
 func splitAndDecode(filepath string) []string {

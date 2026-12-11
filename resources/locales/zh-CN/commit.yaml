@@ -11,3 +11,5 @@ commit:
   get_success: "获取提交信息成功。"
   get_divergence_success: "查询提交分歧度成功。"
   action_decode_error: "解码提交文件内容时失败。"
+  sha_required: "提交 SHA 不能为空。"
+  sha_invalid: "提交 SHA 参数无效：%s，请检查格式。"

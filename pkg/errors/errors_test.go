@@ -7,7 +7,10 @@ package errors
 import (
 	"errors"
 	"fmt"
+	"net/http"
 	"testing"
+
+	"github.com/easysoft/gitfox-community/pkg/i18n"
 )
 
 func TestErrorType_New(t *testing.T) {
@@ -185,6 +188,15 @@ func TestNewf(t *testing.T) {
 
 	if GetType(err) != NoType {
 		t.Errorf("GetType() = %v, want %v", GetType(err), NoType)
+	}
+}
+
+func TestGetI18nKeyThroughWrappedError(t *testing.T) {
+	base := WithI18nKey(BadRequest.New("base error"), i18n.ArtifactLibNotFound)
+	wrapped := fmt.Errorf("outer context: %w", base)
+
+	if got := GetI18nKey(wrapped); got != i18n.ArtifactLibNotFound {
+		t.Fatalf("GetI18nKey() = %q, want %q", got, i18n.ArtifactLibNotFound)
 	}
 }
 
@@ -484,4 +496,75 @@ func ExampleAddErrorContext() {
 	// Output:
 	// email
 	// email format is invalid
+}
+
+func TestWithI18nKeyArgs(t *testing.T) {
+	base := New("git command failed")
+	err := WithI18nKeyArgs(base, i18n.CommitShaInvalid, "1")
+
+	if key := GetI18nKey(err); key != i18n.CommitShaInvalid {
+		t.Fatalf("GetI18nKey() = %q, want %q", key, i18n.CommitShaInvalid)
+	}
+	if args := GetI18nArgs(err); len(args) != 1 || args[0] != "1" {
+		t.Fatalf("GetI18nArgs() = %v, want [1]", args)
+	}
+
+	// 换 key 后旧参数必须丢弃，避免旧参数被套用到新文案
+	rekeyed := WithI18nKey(err, i18n.CommitGetError)
+	if key := GetI18nKey(rekeyed); key != i18n.CommitGetError {
+		t.Fatalf("GetI18nKey(rekeyed) = %q, want %q", key, i18n.CommitGetError)
+	}
+	if args := GetI18nArgs(rekeyed); args != nil {
+		t.Fatalf("GetI18nArgs(rekeyed) = %v, want nil", args)
+	}
+
+	// 仅修改 HTTP 状态码不换 key，参数应保留
+	withStatus := WithHttpStatus(err, http.StatusBadRequest)
+	if key := GetI18nKey(withStatus); key != i18n.CommitShaInvalid {
+		t.Fatalf("GetI18nKey(withStatus) = %q, want %q", key, i18n.CommitShaInvalid)
+	}
+	if args := GetI18nArgs(withStatus); len(args) != 1 || args[0] != "1" {
+		t.Fatalf("GetI18nArgs(withStatus) = %v, want [1]", args)
+	}
+}
+
+// 在 WithI18nKeyArgs 之后再包装一层时，i18nKey/i18nArgs/httpStatus 不应丢失
+func TestWrappersPreserveI18nMetadata(t *testing.T) {
+	base := WithHttpStatus(
+		WithI18nKeyArgs(New("git command failed"), i18n.CommitShaInvalid, "1"),
+		http.StatusBadGateway,
+	)
+
+	wrappers := []struct {
+		name string
+		err  error
+	}{
+		{"WithMessage", WithMessage(base, "context")},
+		{"WithMessagef", WithMessagef(base, "context %d", 1)},
+		{"AddErrorContext", AddErrorContext(base, "field", "message")},
+		{"Wrapf", Wrapf(base, "wrap %s", "context")},
+	}
+
+	for _, wrapper := range wrappers {
+		t.Run(wrapper.name, func(t *testing.T) {
+			if key := GetI18nKey(wrapper.err); key != i18n.CommitShaInvalid {
+				t.Fatalf("GetI18nKey() = %q, want %q", key, i18n.CommitShaInvalid)
+			}
+			if args := GetI18nArgs(wrapper.err); len(args) != 1 || args[0] != "1" {
+				t.Fatalf("GetI18nArgs() = %v, want [1]", args)
+			}
+			if status := GetHttpStatus(wrapper.err); status != http.StatusBadGateway {
+				t.Fatalf("GetHttpStatus() = %d, want %d", status, http.StatusBadGateway)
+			}
+		})
+	}
+}
+
+func TestGetI18nArgs(t *testing.T) {
+	if args := GetI18nArgs(New("plain error")); args != nil {
+		t.Fatalf("GetI18nArgs(plain error) = %v, want nil", args)
+	}
+	if args := GetI18nArgs(nil); args != nil {
+		t.Fatalf("GetI18nArgs(nil) = %v, want nil", args)
+	}
 }

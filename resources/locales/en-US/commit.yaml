@@ -10,3 +10,5 @@ commit:
   get_success: "Get commit object successfully."
   get_divergence_success: "Get commit divergence successfully."
   action_decode_error: "Decode action file payload failed."
+  sha_required: "Commit SHA cannot be empty."
+  sha_invalid: "Invalid commit SHA: %s. Please check the format."

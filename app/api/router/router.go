@@ -23,7 +23,7 @@ import (
 )
 
 // NewRouter 创建路由实例并注册所有业务模块的路由
-func NewRouter(mode string, logger *logger.SugaredMateLogger, controller *Controller, containerHandler *ctnHandler.ContainerHandler, cfg *config.Config) *gin.Engine {
+func NewRouter(mode string, logger *logger.SugaredMateLogger, controller *Controller, containerHandler *ctnHandler.ContainerHandler, mavenHandler ctnHandler.MavenHandler, cfg *config.Config) *gin.Engine {
 
 	// 根据 mode 设置 Gin 运行模式
 	switch mode {
@@ -92,6 +92,9 @@ func NewRouter(mode string, logger *logger.SugaredMateLogger, controller *Contro
 
 	// 注册容器镜像（OCI v2）路由，用于 docker login / pull / push
 	registerContainerRoutes(r, containerHandler)
+
+	// 注册 Maven Hosted 仓库协议路由，使用 Basic Auth。
+	registerMavenRoutes(r, mavenHandler)
 
 	return r
 }

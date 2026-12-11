@@ -18,7 +18,7 @@ import (
 // maxArtifactViewNameLen 制品库视图名称的最大长度（与 DB 字段保持一致的冗余保护）。
 const maxArtifactViewNameLen = 128
 
-func ValidateLibName(name string, format ArtifactFormat) (string, error) {
+func ValidateLibName(name string) (string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
 		return "", errors.WithI18nKey(
@@ -33,13 +33,7 @@ func ValidateLibName(name string, format ArtifactFormat) (string, error) {
 		)
 	}
 
-	var valid bool
-	if format == ArtifactFileFormat {
-		valid = !strings.ContainsFunc(name, unicode.IsSpace) &&
-			!strings.ContainsAny(name, "\\/\"")
-	} else {
-		valid = !strings.ContainsFunc(name, unicode.IsSpace) && common.IsValidCode(name)
-	}
+	valid := !strings.ContainsFunc(name, unicode.IsSpace) && !strings.ContainsAny(name, "\\/\"")
 
 	if !valid {
 		return "", errors.WithI18nKey(
@@ -49,6 +43,28 @@ func ValidateLibName(name string, format ArtifactFormat) (string, error) {
 	}
 
 	return name, nil
+}
+
+// ValidateLibMode 校验 Maven 制品库的仓库模式。
+// 非 Maven 制品库不保存 mode，目前只有 Maven 的 hosted 。
+func ValidateLibMode(mode string, format ArtifactFormat) (string, error) {
+	mode = strings.ToLower(strings.TrimSpace(mode))
+	if format != ArtifactMavenFormat {
+		return "", nil
+	}
+	if mode == "" {
+		return "", errors.WithI18nKey(
+			fmt.Errorf("artifact mode is required for maven"),
+			i18n.ArtifactLibModeRequired,
+		)
+	}
+	if ArtifactMode(mode) != ArtifactModeHosted {
+		return "", errors.WithI18nKey(
+			fmt.Errorf("unsupported artifact mode for maven: %s", mode),
+			i18n.ArtifactLibModeInvalid,
+		)
+	}
+	return mode, nil
 }
 
 // SpaceRef 是给 artifact adapter 使用的精简空间引用。
@@ -127,6 +143,7 @@ type CreateArtifactLibReq struct {
 	Code        string `json:"code"`
 	Description string `json:"description"`
 	Format      string `json:"format"`
+	Mode        string `json:"mode"`
 }
 
 // Validate 对 CreateArtifactLibReq 进行业务规则校验
@@ -148,11 +165,17 @@ func (r *CreateArtifactLibReq) Validate() error {
 	}
 
 	// 3. Name 合法性校验（复用 ValidateViewName）
-	name, err := ValidateLibName(r.Name, ArtifactFormat(r.Format))
+	name, err := ValidateLibName(r.Name)
 	if err != nil {
 		return err
 	}
 	r.Name = name
+
+	mode, err := ValidateLibMode(r.Mode, ArtifactFormat(r.Format))
+	if err != nil {
+		return err
+	}
+	r.Mode = mode
 
 	if !common.IsValidCode(r.Code) {
 		return errors.WithI18nKey(nil, i18n.ArtifactLibCodeInvalid)
