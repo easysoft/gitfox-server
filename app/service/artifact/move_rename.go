@@ -637,7 +637,7 @@ func (s *Service) renameArtifactInner(ctx context.Context, tx *gorm.DB, artifact
 	}
 
 	// 1.1 名称合法性校验（复用 CreateView 的规则）
-	trimmed, err := model.ValidateLibName(newName, view.Format)
+	trimmed, err := model.ValidateLibName(newName)
 	if err != nil {
 		return err
 	}

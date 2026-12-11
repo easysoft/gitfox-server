@@ -74,8 +74,7 @@ artifact:
   lib_mode_invalid: "Unsupported Maven repository mode. Only hosted is currently supported."
   lib_name_required: "Artifact view name is required."
   lib_name_too_long: "Artifact view name is too long (max 128 chars)."
-  lib_name_invalid_chars: "Artifact repository name may only contain letters, digits, underscores (_), hyphens (-), and periods (.)."
-  lib_name_non_ascii_not_allowed: "Artifact repository name may only contain letters, digits, underscores (_), hyphens (-), and periods (.)."
+  lib_name_invalid_chars: "Artifact repository name must not contain whitespace, backslashes, slashes, or double quotes."
 
   # Parse & Upload
   space_id_required: "spaceID is required when repoID is provided."

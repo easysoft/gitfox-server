@@ -18,7 +18,7 @@ import (
 // maxArtifactViewNameLen 制品库视图名称的最大长度（与 DB 字段保持一致的冗余保护）。
 const maxArtifactViewNameLen = 128
 
-func ValidateLibName(name string, format ArtifactFormat) (string, error) {
+func ValidateLibName(name string) (string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
 		return "", errors.WithI18nKey(
@@ -33,12 +33,7 @@ func ValidateLibName(name string, format ArtifactFormat) (string, error) {
 		)
 	}
 
-	valid := false
-	if format == ArtifactFileFormat {
-		valid = !strings.ContainsFunc(name, unicode.IsSpace) && !strings.ContainsAny(name, "\\/\"")
-	} else {
-		valid = !strings.ContainsFunc(name, unicode.IsSpace) && common.IsValidCode(name)
-	}
+	valid := !strings.ContainsFunc(name, unicode.IsSpace) && !strings.ContainsAny(name, "\\/\"")
 
 	if !valid {
 		return "", errors.WithI18nKey(
@@ -170,7 +165,7 @@ func (r *CreateArtifactLibReq) Validate() error {
 	}
 
 	// 3. Name 合法性校验（复用 ValidateViewName）
-	name, err := ValidateLibName(r.Name, ArtifactFormat(r.Format))
+	name, err := ValidateLibName(r.Name)
 	if err != nil {
 		return err
 	}

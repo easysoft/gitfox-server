@@ -62,8 +62,7 @@ const (
 	ArtifactLibModeInvalid                    I18nKey = "artifact.lib_mode_invalid"                     // 不支持的 Maven 仓库模式,当前仅支持 hosted.
 	ArtifactLibModeRequired                   I18nKey = "artifact.lib_mode_required"                    // Maven 仓库模式不能为空,当前仅支持 hosted.
 	ArtifactLibNameDuplicate                  I18nKey = "artifact.lib_name_duplicate"                   // 同名制品库视图已存在.
-	ArtifactLibNameInvalidChars               I18nKey = "artifact.lib_name_invalid_chars"               // 制品库名称仅支持英文、数字、下划线(_)、中横线(-)、英文句号(.).
-	ArtifactLibNameNonAsciiNotAllowed         I18nKey = "artifact.lib_name_non_ascii_not_allowed"       // 制品库名称仅支持英文、数字、下划线(_)、中横线(-)、英文句号(.).
+	ArtifactLibNameInvalidChars               I18nKey = "artifact.lib_name_invalid_chars"               // 制品库名称不能包含空白字符、反斜杠、斜杠或双引号.
 	ArtifactLibNameRequired                   I18nKey = "artifact.lib_name_required"                    // 制品库名称不能为空.
 	ArtifactLibNameTooLong                    I18nKey = "artifact.lib_name_too_long"                    // 制品库名称过长,最多 128 个字符.
 	ArtifactLibNotFound                       I18nKey = "artifact.lib_not_found"                        // 指定的制品视图不存在.
