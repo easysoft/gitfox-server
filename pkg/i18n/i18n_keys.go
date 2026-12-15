@@ -55,13 +55,13 @@ const (
 	ArtifactGroupNamesInvalid                 I18nKey = "artifact.group_names_invalid"                  // 分组名称不合法,不能为空且不允许包含空段.
 	ArtifactGroupQueryError                   I18nKey = "artifact.group_query_error"                    // 查询制品分组失败.
 	ArtifactLibCodeInvalid                    I18nKey = "artifact.lib_code_invalid"                     // 制品库标识不符合规范,首尾字符必须是字母数字,中间可包含字母数字.-_
+	ArtifactLibCodeDuplicate                  I18nKey = "artifact.lib_code_duplicate"                   // 制品库唯一标识已存在.
 	ArtifactLibCreateError                    I18nKey = "artifact.lib_create_error"                     // 创建制品视图失败.
 	ArtifactLibFormatInvalid                  I18nKey = "artifact.lib_format_invalid"                   // 不支持的制品格式,仅支持: file, raw, maven, container.
 	ArtifactLibFormatNotAllowed               I18nKey = "artifact.lib_format_not_allowed"               // 当前版本不支持该制品格式.
 	ArtifactLibFormatRequired                 I18nKey = "artifact.lib_format_required"                  // 请选择制品格式(format),可选值:file, raw, maven, container.
 	ArtifactLibModeInvalid                    I18nKey = "artifact.lib_mode_invalid"                     // 不支持的 Maven 仓库模式,当前仅支持 hosted.
 	ArtifactLibModeRequired                   I18nKey = "artifact.lib_mode_required"                    // Maven 仓库模式不能为空,当前仅支持 hosted.
-	ArtifactLibNameDuplicate                  I18nKey = "artifact.lib_name_duplicate"                   // 同名制品库视图已存在.
 	ArtifactLibNameInvalidChars               I18nKey = "artifact.lib_name_invalid_chars"               // 制品库名称不能包含空白字符、反斜杠、斜杠或双引号.
 	ArtifactLibNameRequired                   I18nKey = "artifact.lib_name_required"                    // 制品库名称不能为空.
 	ArtifactLibNameTooLong                    I18nKey = "artifact.lib_name_too_long"                    // 制品库名称过长,最多 128 个字符.
@@ -130,7 +130,7 @@ const (
 	ArtifactRestoreQueryError                 I18nKey = "artifact.restore_query_error"                  // 校验恢复目标状态失败.
 	ArtifactRestoreSuccess                    I18nKey = "artifact.restore_success"                      // 制品恢复成功.
 	ArtifactRestoreVersionAlreadyExists       I18nKey = "artifact.restore_version_already_exists"       // 同名版本已存在,无法恢复.
-	ArtifactRestoreViewNameAlreadyExists      I18nKey = "artifact.restore_view_name_already_exists"     // 制品库名称已存在,无法恢复.
+	ArtifactRestoreViewCodeAlreadyExists      I18nKey = "artifact.restore_view_code_already_exists"     // 制品库唯一标识已存在,无法恢复.
 	ArtifactSoftRemoveArtifactAssetExists     I18nKey = "artifact.soft_remove_artifact_asset_exists"    // 制品库中仍有未删除的制品文件,无法删除制品库；请先删除全部制品文件后重试.
 	ArtifactSoftRemoveArtifactGroupExists     I18nKey = "artifact.soft_remove_artifact_group_exists"    // 制品库中仍有未删除的分组,无法删除制品库；请先删除全部分组后重试.
 	ArtifactSoftRemoveArtifactNotFound        I18nKey = "artifact.soft_remove_artifact_not_found"       // 指定的制品库不存在或已被删除.

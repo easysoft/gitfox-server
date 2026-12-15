@@ -97,13 +97,11 @@ func (c *libs) GetByName(ctx context.Context, spaceID, repoID int64, name string
 	return viewToModel(&row), nil
 }
 
-// FindByNameInScope 在指定作用域下查询所有同名 view
-// 返回结果包含 active（deleted=0）和 soft-deleted（deleted=1）的 view，
-// 由调用方根据 deleted 状态和 editedDate 判断是否允许创建同名 view。
-func (c *libs) FindByNameInScope(ctx context.Context, spaceID, repoID int64, name string) ([]*model.ArtifactView, error) {
+// FindByCodeInScope 在指定作用域下查询所有唯一标识重复的制品库
+func (c *libs) FindByCodeInScope(ctx context.Context, spaceID, repoID int64, code string) ([]*model.ArtifactView, error) {
 	var rows []*artifactLib
 	err := c.db.WithContext(ctx).
-		Where("spaceID = ? AND repoID = ? AND name = ? and deleted = 0", spaceID, repoID, name).
+		Where("spaceID = ? AND repoID = ? AND code = ? and deleted = 0", spaceID, repoID, code).
 		Find(&rows).Error
 	if err != nil {
 		return nil, database.ProcessSQLErrorf(ctx, err)
