@@ -175,7 +175,7 @@ const DefaultMaxParallelSteps uint = 8
 
 // CiConfig CI配置
 type CiConfig struct {
-	PluginsZipUrl   string `envconfig:"GITFOX_CI_PLUGINS_ZIP_URL" default:"https://pkg.zentao.net/qucheng/gitfox/community/4.4/plugin.tar.gz"`
+	PluginsZipUrl   string `envconfig:"GITFOX_CI_PLUGINS_ZIP_URL" default:"https://pkg.zentao.net/qucheng/gitfox/community/4.6/plugin.tar.gz"`
 	Runner          string `envconfig:"GITFOX_CI_RUNNER"`
 	ParallelWorkers uint   `envconfig:"GITFOX_CI_PARALLEL_WORKERS" default:"2"`
 	// MaxParallelSteps 单个 runner 同时执行的 step 数上限。
