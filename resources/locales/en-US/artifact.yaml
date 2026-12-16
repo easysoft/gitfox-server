@@ -18,7 +18,7 @@ artifact:
   restore_error: "Failed to restore artifact."
   restore_query_error: "Failed to check restore target state."
   restore_not_in_recycle_bin: "Resource is not in the recycle bin, restore is not needed."
-  restore_view_name_already_exists: "Artifact name already exists, restore is not possible."
+  restore_view_code_already_exists: "Artifact code already exists, restore is not possible."
   restore_group_name_already_exists: "Group with same name already exists at the same location, restore is not possible."
   restore_asset_name_already_exists: "Asset with same name already exists at the same location, restore is not possible."
   restore_package_name_already_exists: "Package with same name already exists, restore is not possible."
@@ -61,7 +61,7 @@ artifact:
   # ---- Service layer errors ----
   # View
   default_view_name: "Default"
-  lib_name_duplicate: "An artifact view with the same name already exists."
+  lib_code_duplicate: "The unique identifier for the artifact repository already exists."
   lib_not_found: "The specified artifact view does not exist."
   lib_code_invalid: "artifact identifier format is invalid. Only letters, digits, hyphens (-), underscores (_) and dots (.) are allowed"
   lib_query_error: "Failed to query artifact view."
