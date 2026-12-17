@@ -140,12 +140,17 @@ func (s *Service) restoreArtifact(ctx context.Context, viewID int64, operator st
 	}
 
 	// 如果现在存在重名 view，提示错误
-	if views, err := s.artStore.Views().FindByNameInScope(ctx, view.SpaceID, view.RepoID, view.Name); err == nil && len(views) > 0 {
+	views, err := s.artStore.Views().FindByCodeInScope(ctx, view.SpaceID, view.RepoID, view.Code)
+	if err != nil {
+		res.Status = model.ArtifactStatusUnknown
+		return pkgErrors.WithI18nKey(err, i18n.ArtifactLibQueryError)
+	}
+	if len(views) > 0 {
 		dupErr := pkgErrors.WithI18nKey(
-			stderrors.New("artifact name already exists"),
-			i18n.ArtifactRestoreViewNameAlreadyExists,
+			stderrors.New("artifact code already exists"),
+			i18n.ArtifactRestoreViewCodeAlreadyExists,
 		)
-		res.Status = model.ArtifactStatusNameAlreadyExists
+		res.Status = model.ArtifactStatusCodeAlreadyExists
 		return dupErr
 	}
 
@@ -469,11 +474,16 @@ func (s *Service) cascadeRestoreView(ctx context.Context, viewID int64, operator
 	if view.Deleted != 1 {
 		return nil
 	}
-	// 如果现在存在重名 view，提示错误
-	if views, err := s.artStore.Views().FindByNameInScope(ctx, view.SpaceID, view.RepoID, view.Name); err == nil && len(views) > 0 {
+	// 如果现在存在重复唯一标识 view，提示错误
+	views, err := s.artStore.Views().FindByCodeInScope(ctx, view.SpaceID, view.RepoID, view.Code)
+	if err != nil {
+		return pkgErrors.WithI18nKey(err, i18n.ArtifactLibQueryError)
+	}
+
+	if len(views) > 0 {
 		return pkgErrors.WithI18nKey(
-			stderrors.New("artifact name already exists"),
-			i18n.ArtifactRestoreViewNameAlreadyExists,
+			stderrors.New("artifact code already exists"),
+			i18n.ArtifactRestoreViewCodeAlreadyExists,
 		)
 	}
 
@@ -637,8 +647,9 @@ func classifyRestoreErr(err error) model.ArtifactStatus {
 		return model.ArtifactStatusOK
 	}
 	switch pkgErrors.GetI18nKey(err) {
-	case i18n.ArtifactRestoreViewNameAlreadyExists,
-		i18n.ArtifactRestoreGroupNameAlreadyExists,
+	case i18n.ArtifactRestoreViewCodeAlreadyExists:
+		return model.ArtifactStatusCodeAlreadyExists
+	case i18n.ArtifactRestoreGroupNameAlreadyExists,
 		i18n.ArtifactRestoreAssetNameAlreadyExists,
 		i18n.ArtifactRestorePackageNameAlreadyExists,
 		i18n.ArtifactRestoreVersionAlreadyExists:

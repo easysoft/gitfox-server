@@ -643,21 +643,7 @@ func (s *Service) renameArtifactInner(ctx context.Context, tx *gorm.DB, artifact
 	}
 	newName = trimmed
 
-	// 2. 同名检查：同作用域下不能有同名活 view
-	existing, err := txStore.Views().FindByNameInScope(ctx, view.SpaceID, view.RepoID, newName)
-	if err != nil {
-		return err
-	}
-	for _, v := range existing {
-		if v.Deleted == 0 && v.ID != artifactID {
-			return pkgErrors.WithI18nKey(
-				fmt.Errorf("artifact view %q already exists", newName),
-				i18n.ArtifactLibNameDuplicate,
-			)
-		}
-	}
-
-	// 3. 更新 view name
+	// 2. 更新 view name
 	if err = txStore.Views().UpdateName(ctx, artifactID, newName); err != nil {
 		return err
 	}

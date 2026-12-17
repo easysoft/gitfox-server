@@ -144,14 +144,14 @@ func (s *Service) CreateLib(ctx context.Context, req *model.CreateArtifactLibReq
 		}
 	}
 
-	// 查询同作用域下所有同名 view（ 不包含已软删的）
-	existing, err := s.artStore.Views().FindByNameInScope(ctx, req.SpaceID, req.RepoID, req.Name)
+	// 查询同作用域下是否已存在该唯一标识
+	existing, err := s.artStore.Views().FindByCodeInScope(ctx, req.SpaceID, req.RepoID, req.Code)
 	if err != nil {
 		return nil, pkgErrors.WithI18nKey(err, i18n.ArtifactLibQueryError)
 	}
 
 	if len(existing) != 0 {
-		return nil, pkgErrors.WithI18nKey(err, i18n.ArtifactLibNameDuplicate)
+		return nil, pkgErrors.WithI18nKey(err, i18n.ArtifactLibCodeDuplicate)
 	}
 
 	viewType := resolveArtifactViewType(req.SpaceID, req.RepoID)

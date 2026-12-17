@@ -53,8 +53,8 @@ type ViewInterface interface {
 	// GetByCode 按 (spaceID, repoID, code) 查询视图的唯一 code 标识。
 	GetByCode(ctx context.Context, spaceID, repoID int64, code string) (*model.ArtifactView, error)
 
-	// FindByNameInScope 在指定作用域下查询所有同名 view
-	FindByNameInScope(ctx context.Context, spaceID, repoID int64, name string) ([]*model.ArtifactView, error) // 不包含已软删的
+	// FindByCodeInScope 在指定作用域下查询是否有相同唯一标识的制品库
+	FindByCodeInScope(ctx context.Context, spaceID, repoID int64, code string) ([]*model.ArtifactView, error)
 
 	// Restore 恢复制品库视图（将 deleted 置为 0），并把 operator 写入 editedBy（即"恢复人"）。
 	Restore(ctx context.Context, viewID int64, operator string) error

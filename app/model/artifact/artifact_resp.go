@@ -236,6 +236,7 @@ const (
 	ArtifactStatusNotFound          ArtifactStatus = "not found"
 	ArtifactStatusNotEmpty          ArtifactStatus = "not_empty"
 	ArtifactStatusNameAlreadyExists ArtifactStatus = "name_already_exists"
+	ArtifactStatusCodeAlreadyExists ArtifactStatus = "code_already_exists"
 	ArtifactStatusUnknown           ArtifactStatus = "unknown"
 )
 
