@@ -195,7 +195,7 @@ func validatePlanConditionCreate(req *scanModel.ScanPlanConditionReqForCreate) e
 	switch unit {
 	case constant.ScanRuleUnitCount:
 		if req.Threshold < 0 {
-			return errors.WithI18nKey(fmt.Errorf("threshold must be greater than or equel to 0 for unit count"), i18n.PlanConditionBodyParamError)
+			return errors.WithI18nKey(fmt.Errorf("threshold must be greater than or equal to 0 for unit count"), i18n.PlanConditionBodyParamError)
 		}
 	case constant.ScanRuleUnitPercent:
 		if req.Threshold < 0 || req.Threshold > 100 {
