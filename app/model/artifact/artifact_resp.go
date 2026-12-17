@@ -304,6 +304,8 @@ type ArtifactPkgVerMetadata struct {
 	Name string `json:"name,omitempty"`
 	// 分组 / 命名空间（非 container 格式使用）
 	Group string `json:"group,omitempty"`
+	// 分组 / 命名空间绝对路径（非 container 格式使用），不受当前目录影响
+	AbsoluteGroup string `json:"absoluteGroup,omitempty"`
 	// 版本号（docker tag / helm version / raw 版本标识）
 	Version string `json:"version"`
 	// 镜像名（仅 container 格式）

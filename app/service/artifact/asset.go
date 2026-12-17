@@ -283,8 +283,11 @@ func (s *Service) ListAssetPage(ctx context.Context, req *model.ListAssetReq) (*
 	results := make([]*model.ArtifactAssetInfo, 0, len(pageResult.Data))
 	for _, a := range pageResult.Data {
 		if info := s.toActiveAssetNodeInfo(ctx, a.Id); info != nil {
-			if info.Metadata != nil && currentGroupPath != "" {
-				info.Metadata.Group = relativeListGroupPath(info.Metadata.Group, currentGroupPath)
+			if info.Metadata != nil {
+				info.Metadata.AbsoluteGroup = info.Metadata.Group
+				if currentGroupPath != "" {
+					info.Metadata.Group = relativeListGroupPath(info.Metadata.Group, currentGroupPath)
+				}
 			}
 			results = append(results, info)
 		}
