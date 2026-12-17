@@ -65,10 +65,36 @@ func TestScanPlanConditionService(t *testing.T) {
 			Priority:  constant.ScanRulePriorityLow,
 			Type:      constant.ScanRuleTypeDefect,
 			Unit:      constant.ScanRuleUnitCount,
-			Threshold: 0,
+			Threshold: -1,
 		})
 		require.Error(t, err)
 		assert.Equal(t, i18n.PlanConditionBodyParamError, pkgErrors.GetI18nKey(err))
+	})
+
+	// count 单位下 threshold=0 是合法边界值，应通过校验
+	t.Run("create accepts zero threshold for count", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		planStore := scanStoreMock.NewMockIScanPlan(ctrl)
+		conditionStore := scanStoreMock.NewMockIScanPlanCondition(ctrl)
+
+		planStore.EXPECT().GetByRepoIDAndID(gomock.Any(), uint(2), uint(1)).Return(&scanModel.ScanPlan{ID: 1, RepoID: 2}, nil)
+		conditionStore.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(func(ctx context.Context, c *scanStore.ScanPlanCondition) (*scanModel.ScanCondition, error) {
+			assert.Equal(t, int64(0), c.Threshold)
+			return &scanModel.ScanCondition{ID: 11, RepoID: 2, PlanID: 1, TriggerID: 0, Unit: constant.ScanRuleUnitCount, Threshold: 0}, nil
+		})
+
+		svc := NewScanPlanConditionService(newRepoStoreMock(ctrl), planStore, conditionStore)
+		got, err := svc.Create(context.Background(), newTestSession("tester"), 2, 1, scanModel.ScanPlanConditionReqForCreate{
+			Priority:  constant.ScanRulePriorityLow,
+			Type:      constant.ScanRuleTypeDefect,
+			Unit:      constant.ScanRuleUnitCount,
+			Threshold: 0,
+		})
+		require.NoError(t, err)
+		require.NotNil(t, got)
+		assert.Equal(t, int64(11), got.ID)
 	})
 
 	t.Run("create validates threshold for percent", func(t *testing.T) {
