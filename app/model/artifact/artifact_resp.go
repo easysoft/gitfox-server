@@ -246,6 +246,7 @@ const (
 //   - 版本（Version）   → Metadata.Version
 //   - 分组（Group）     → Metadata.Group（命名空间 / 二级目录）
 //   - 所属空间          → Metadata.Space
+//   - 所属制品库        → ArtifactLibID
 //   - 大小（Size）      → Size（字节）
 //   - 校验值（CheckSum）→ CheckSum（含 md5/sha1/sha256/sha512）
 //   - 创建人            → CreatorName（JSON: createdBy）
@@ -262,6 +263,8 @@ type ArtifactAssetInfo struct {
 	Format ArtifactFormat `json:"format"`
 	// 包/版本基础元数据（名称、版本、分组、所属空间）
 	Metadata *ArtifactPkgVerMetadata `json:"metadata"`
+	// 所属制品库 ID
+	ArtifactLibID int64 `json:"artifactLibID,omitempty"`
 
 	// 文件存储路径（container 为 sha256:xxx digest，其它为相对路径）
 	Path string `json:"path"`
