@@ -1,7 +1,7 @@
 ### Pull CA Certs
 FROM --platform=$BUILDPLATFORM hub.zentao.net/ci/alpine:3.19 AS cert-image
 
-RUN apk --update add ca-certificates
+RUN sed -i 's/dl-cdn.alpinelinux.org/mirrors.tuna.tsinghua.edu.cn/g' /etc/apk/repositories && apk --update add ca-certificates
 
 FROM --platform=$TARGETPLATFORM hub.zentao.net/ci/alpine:3.19
 
