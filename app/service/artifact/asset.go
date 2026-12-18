@@ -419,6 +419,7 @@ func (s *Service) getStandaloneAssetNodeInfo(ctx context.Context, dbAsset *model
 		},
 	}
 	populateNodeInfoAssetFields(info, assetRes)
+	info.ArtifactLibID = lib.ArtifactID
 	info.Link = buildArtifactAssetLink(nodeInfoSpaceCode(lib), nodeInfoRepoIdentifier(lib), lib.ArtifactCode, string(dbAsset.Format), "", "", "", assetRes.Path)
 	return info, nil
 }

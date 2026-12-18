@@ -378,6 +378,7 @@ func (s *Service) getVersionNodeInfo(ctx context.Context, versionID int64) (*mod
 			Version: ver.Version,
 		},
 	}
+	info.ArtifactLibID = view.ArtifactID
 
 	if pkg.Format == model.ArtifactContainerFormat {
 		if err = s.fillContainerNodeInfo(ctx, info, view, ver); err != nil {
@@ -499,6 +500,7 @@ func (s *Service) getGroupAssetNodeInfo(ctx context.Context, dbAsset *model.Arti
 		},
 	}
 	populateNodeInfoAssetFields(info, assetRes)
+	info.ArtifactLibID = view.ArtifactID
 	info.Link = buildArtifactAssetLink(nodeInfoSpaceCode(view), nodeInfoRepoIdentifier(view), view.ArtifactCode, string(dbAsset.Format), group.GroupPath(), "", "", assetRes.Path)
 	return info, nil
 }
